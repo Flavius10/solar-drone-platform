@@ -43,6 +43,8 @@ jobs:
           FFMPEG_PATH: ffmpeg
           JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
           JWT_EXPIRATION_MS: '3600000'
+          SPRING_MAIL_HOST: localhost
+          SPRING_MAIL_PORT: '25'
       - name: Why the Spring context failed (only on failure)
         if: failure()
         working-directory: backend
