@@ -27,4 +27,9 @@ public class InspectionDTO {
     private Integer frameIndex;
     private Double frameTimestampSeconds;
     private String uploadedBy;
+    private String feedbackStatus;
+    private String correctedDefectType;
+    private Double gpsMatchDistanceM;
+    // "x1,y1,x2,y2,conf;..." in image pixels, so the review screen can draw the boxes
+    private String detectionBoxes;
 }

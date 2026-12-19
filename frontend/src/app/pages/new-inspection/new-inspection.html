@@ -34,6 +34,10 @@
                 <div class="clr-form-control">
                     <label for="file-upload" class="clr-control-label">{{ 'newInspection.selectFile' | translate }}</label>
                     <div class="clr-control-container">
+                        <button type="button" class="btn btn-outline camera-btn" *ngIf="native.isNative" (click)="takePhoto()">
+                            {{ 'mobile.takePhoto' | translate }}
+                        </button>
+                        <div class="clr-subtext" *ngIf="selectedFile">{{ selectedFile.name }}</div>
                         <div class="clr-file-wrapper">
                             <input type="file" id="file-upload" class="file-input" accept="image/png, image/jpeg" (change)="onFileSelected($event)"/>
                         </div>

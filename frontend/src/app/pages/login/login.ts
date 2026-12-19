@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ClarityModule } from '@clr/angular';
 import { AuthService } from '../../services/auth.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { API_BASE, isNativeApp, saveApiBase, clearApiBase } from '../../config/api.config';
 
 @Component({
   selector: 'app-login',
@@ -18,8 +19,26 @@ export class Login {
   password = '';
   isLoading = false;
   errorMessage = '';
+  serverUrl = API_BASE;
+  showServer = isNativeApp() && !localStorage.getItem('axela-api-url');
+  serverError = '';
+  readonly native = isNativeApp();
 
   constructor(private authService: AuthService, private router: Router, private ngZone: NgZone, private cdr: ChangeDetectorRef) {}
+
+  saveServer(): void {
+    try {
+      saveApiBase(this.serverUrl);
+      location.reload(); // services read the address at startup
+    } catch {
+      this.serverError = 'Use a full address, e.g. https://axela.example.com or http://192.168.1.20:8080';
+    }
+  }
+
+  resetServer(): void {
+    clearApiBase();
+    location.reload();
+  }
 
   onLogin(): void {
   if (!this.username || !this.password) {

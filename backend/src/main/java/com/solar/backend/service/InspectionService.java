@@ -119,6 +119,21 @@ public class InspectionService {
                 .collect(Collectors.toList());
     }
 
+    public File getImageFile(Long id) {
+        Inspection inspection = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Inspection not found with id: " + id));
+        farmAccessService.requireAccess(inspection.getPanel() != null && inspection.getPanel().getFarm() != null
+                ? inspection.getPanel().getFarm().getId() : null);
+        if (inspection.getFilePath() == null) {
+            throw new IllegalArgumentException("This inspection has no image.");
+        }
+        File file = new File(inspection.getFilePath());
+        if (!file.exists()) {
+            throw new IllegalArgumentException("Image file is missing on disk.");
+        }
+        return file;
+    }
+
     public InspectionDTO getById(Long id) {
         Inspection inspection = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Inspection not found with id: " + id));
@@ -169,7 +184,12 @@ public class InspectionService {
     }
 
     
-    public VideoInspectionBatchDTO uploadVideo(MultipartFile file, Long farmId, String inspectionType) throws IOException {
+    public VideoInspectionBatchDTO uploadVideo(MultipartFile file, Long farmId, String inspectionType,
+                                               com.solar.backend.model.dto.VideoPrepOptions prep,
+                                               MultipartFile srt) throws IOException {
+        if (prep != null) {
+            prep.validate();
+        }
         if (farmId == null) {
             throw new IllegalArgumentException("farmId is required.");
         }
@@ -199,6 +219,11 @@ public class InspectionService {
         Files.write(filePath, file.getBytes());
 
         VideoInspectionBatch batch = new VideoInspectionBatch();
+        if (srt != null && !srt.isEmpty()) {
+            Path srtPath = Paths.get(videoUploadDir, fileName + ".srt");
+            Files.write(srtPath, srt.getBytes());
+            batch.setSrtFilePath(srtPath.toString());
+        }
         batch.setFarm(farm);
         batch.setInspectionType(type);
         batch.setVideoFilePath(filePath.toString());
@@ -208,9 +233,70 @@ public class InspectionService {
         batch.setCreatedBy(auditLogService.getCurrentUsername());
         videoBatchRepository.save(batch);
 
-        processingService.processVideoBatchAsync(batch.getId());
+        processingService.processVideoBatchAsync(batch.getId(), prep);
 
         return VideoInspectionBatchMapper.toDTO(batch);
+    }
+
+    public InspectionDTO setFeedback(Long id, String status, String correctedType) {
+        Inspection inspection = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Inspection not found with id: " + id));
+        Long farmId = inspection.getPanel() != null && inspection.getPanel().getFarm() != null
+                ? inspection.getPanel().getFarm().getId() : null;
+        farmAccessService.requireAccess(farmId);
+
+        String normalized = status == null ? "" : status.trim().toUpperCase();
+        if (!normalized.equals("CORRECT") && !normalized.equals("WRONG")) {
+            throw new IllegalArgumentException("Feedback must be CORRECT or WRONG.");
+        }
+        String corrected = null;
+        if (normalized.equals("WRONG")) {
+            if (correctedType == null || correctedType.isBlank()) {
+                throw new IllegalArgumentException("Choose the correct defect type (or NONE).");
+            }
+            String candidate = correctedType.trim().toUpperCase();
+            boolean valid = false;
+            for (com.solar.backend.model.DefectType t : com.solar.backend.model.DefectType.values()) {
+                if (t.name().equals(candidate)) {
+                    valid = true;
+                    break;
+                }
+            }
+            if (!valid) {
+                throw new IllegalArgumentException("Unknown defect type: " + correctedType);
+            }
+            corrected = candidate;
+        }
+        inspection.setFeedbackStatus(normalized);
+        inspection.setCorrectedDefectType(corrected);
+        inspection.setFeedbackBy(auditLogService.getCurrentUsername());
+        inspection.setFeedbackAt(LocalDateTime.now());
+        repository.save(inspection);
+        auditLogService.logCurrentUser("INSPECTION_FEEDBACK",
+                "Inspection #" + id + " marked " + normalized + (corrected != null ? " -> " + corrected : ""));
+        return InspectionMapper.toDTO(inspection);
+    }
+
+    public String exportFeedbackCsv() {
+        StringBuilder sb = new StringBuilder("id,file,detected_type,confidence,feedback,corrected_type,boxes,feedback_by\n");
+        for (Inspection i : filterAccessible(repository.findAll())) {
+            if (i.getFeedbackStatus() == null) continue;
+            String file = i.getFilePath() != null ? new File(i.getFilePath()).getName() : "";
+            sb.append(i.getId()).append(',')
+              .append(csv(file)).append(',')
+              .append(csv(i.getDefectType())).append(',')
+              .append(i.getConfidenceScore() != null ? i.getConfidenceScore() : "").append(',')
+              .append(csv(i.getFeedbackStatus())).append(',')
+              .append(csv(i.getCorrectedDefectType())).append(',')
+              .append(csv(i.getDetectionBoxes())).append(',')
+              .append(csv(i.getFeedbackBy())).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private String csv(String value) {
+        if (value == null) return "";
+        return '"' + value.replace("\"", "\"\"") + '"';
     }
 
     public List<VideoInspectionBatchDTO> getVideoBatches(Long farmId) {

@@ -9,6 +9,8 @@ import { FarmContextService } from '../../services/farm-context.service';
 import { LiveEventsService } from '../../services/live-events.service';
 import { CostPipe } from '../../pipes/cost.pipe';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { HealthCard } from '../../components/health-card/health-card';
+import { MobileHome } from '../../components/mobile-home/mobile-home';
 
 interface HealthBucket {
   key: string;
@@ -32,18 +34,30 @@ interface CostBucket {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, CostPipe, TranslatePipe],
+  imports: [CommonModule, CostPipe, TranslatePipe, HealthCard, MobileHome],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit, OnDestroy {
   stats: DashboardStats | null = null;
   loadError = '';
+  showMobileDetails = false;
   healthBuckets: HealthBucket[] = [];
   recentInspections: InspectionReport[] = [];
   weeklyBuckets: DayBucket[] = [];
   maxWeeklyCount = 1;
   costBuckets: CostBucket[] = [];
+  trendDays: string[] = [];
+  trendTotal: number[] = [];
+  trendDefects: number[] = [];
+  trendOk: number[] = [];
+  trendCost: number[] = [];
+  readonly chartW = 720;
+  readonly chartH = 220;
+  readonly padL = 32;
+  readonly padR = 12;
+  readonly padT = 14;
+  readonly padB = 26;
 
   private currentFarmId: number | null = null;
   private farmSub?: Subscription;
@@ -155,6 +169,7 @@ export class Dashboard implements OnInit, OnDestroy {
           this.weeklyBuckets = buckets;
           this.maxWeeklyCount = Math.max(1, ...buckets.map(b => b.count));
           this.costBuckets = this.buildCostBreakdown(list);
+          this.buildTrend(list);
           this.cdr.detectChanges();
         });
       },
@@ -185,6 +200,130 @@ export class Dashboard implements OnInit, OnDestroy {
       cost,
       pct: (cost / max) * 100
     }));
+  }
+
+  private buildTrend(list: InspectionReport[]): void {
+    const days: string[] = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      days.push(d.toISOString().slice(0, 10));
+    }
+    const total = new Array(30).fill(0);
+    const defects = new Array(30).fill(0);
+    const ok = new Array(30).fill(0);
+    const cost = new Array(30).fill(0);
+    for (const r of list) {
+      const idx = days.indexOf(r.inspectionDate);
+      if (idx < 0) continue;
+      total[idx]++;
+      if (r.status === 'DEFECT') {
+        defects[idx]++;
+        cost[idx] += r.estimatedRepairCost || 0;
+      } else if (r.status === 'OK') {
+        ok[idx]++;
+      }
+    }
+    this.trendDays = days;
+    this.trendTotal = total;
+    this.trendDefects = defects;
+    this.trendOk = ok;
+    this.trendCost = cost;
+  }
+
+  get trendMax(): number {
+    const peak = Math.max(1, ...this.trendTotal, ...this.trendDefects);
+    return peak <= 4 ? 4 : Math.ceil(peak / 2) * 2;
+  }
+
+  get yTicks(): number[] {
+    const max = this.trendMax;
+    return [0, max / 4, max / 2, (max * 3) / 4, max];
+  }
+
+  xAt(i: number, n: number): number {
+    const inner = this.chartW - this.padL - this.padR;
+    return this.padL + (i * inner) / Math.max(1, n - 1);
+  }
+
+  yAt(v: number): number {
+    const inner = this.chartH - this.padT - this.padB;
+    return this.chartH - this.padB - (v / this.trendMax) * inner;
+  }
+
+  smoothPath(series: number[]): string {
+    const n = series.length;
+    if (n === 0) return '';
+    const pts = series.map((v, i) => ({ x: this.xAt(i, n), y: this.yAt(v) }));
+    const dx: number[] = [];
+    const m: number[] = [];
+    for (let i = 0; i < n - 1; i++) {
+      dx.push(pts[i + 1].x - pts[i].x);
+      m.push((pts[i + 1].y - pts[i].y) / dx[i]);
+    }
+    const tan: number[] = new Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) {
+      tan[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    }
+    tan[0] = n > 1 ? m[0] : 0;
+    tan[n - 1] = n > 1 ? m[n - 2] : 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (m[i] === 0) {
+        tan[i] = 0;
+        tan[i + 1] = 0;
+        continue;
+      }
+      const a = tan[i] / m[i];
+      const b = tan[i + 1] / m[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const k = 3 / Math.sqrt(s);
+        tan[i] = k * a * m[i];
+        tan[i + 1] = k * b * m[i];
+      }
+    }
+    let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const c1x = pts[i].x + dx[i] / 3;
+      const c1y = pts[i].y + (tan[i] * dx[i]) / 3;
+      const c2x = pts[i + 1].x - dx[i] / 3;
+      const c2y = pts[i + 1].y - (tan[i + 1] * dx[i]) / 3;
+      d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  smoothArea(series: number[]): string {
+    const line = this.smoothPath(series);
+    if (!line) return '';
+    const n = series.length;
+    const base = this.chartH - this.padB;
+    return `${line} L${this.xAt(n - 1, n).toFixed(1)} ${base} L${this.xAt(0, n).toFixed(1)} ${base} Z`;
+  }
+
+  get hasTrendData(): boolean {
+    return this.trendTotal.some(v => v > 0);
+  }
+
+  linePath(series: number[], w: number, h: number, max: number, pad = 2): string {
+    if (series.length === 0) return '';
+    const step = w / Math.max(1, series.length - 1);
+    return series
+      .map((v, i) => {
+        const x = i * step;
+        const y = h - pad - (v / max) * (h - pad * 2);
+        return (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+      })
+      .join(' ');
+  }
+
+  areaPath(series: number[], w: number, h: number, max: number): string {
+    const line = this.linePath(series, w, h, max);
+    return line ? line + ` L${w} ${h} L0 ${h} Z` : '';
+  }
+
+  sparkMax(series: number[]): number {
+    return Math.max(1, ...series);
   }
 
   private prettifyDefectType(defectType: string): string {

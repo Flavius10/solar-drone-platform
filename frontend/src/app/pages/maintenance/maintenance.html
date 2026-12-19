@@ -1,0 +1,41 @@
+<div class="page-container">
+  <h3>{{ 'maintenance.title' | translate }}</h3>
+  <p>{{ 'maintenance.subtitle' | translate }}</p>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ errorMessage }}</span></div></div>
+  </div>
+
+  <div class="skeleton-list" *ngIf="isLoading"><div class="skeleton skeleton-row" *ngFor="let n of [1,2,3]"></div></div>
+
+  <ng-container *ngIf="plan">
+    <div class="plan-note" *ngIf="!plan.weatherAvailable">{{ 'maintenance.noWeather' | translate }}</div>
+    <div class="plan-note ok" *ngIf="plan.bestCleaningDate">{{ 'maintenance.bestCleaning' | translate }}: <strong>{{ plan.bestCleaningDate | date:'EEEE, d MMM' }}</strong></div>
+    <div class="plan-note warn" *ngIf="plan.weatherAvailable && !plan.bestCleaningDate">{{ 'maintenance.noCleaningWindow' | translate }}</div>
+    <div class="plan-note warn" *ngIf="plan.unscheduledRepairs > 0">{{ plan.unscheduledRepairs }} {{ 'maintenance.unscheduled' | translate }}</div>
+
+    <div class="empty-state" *ngIf="totalTasks === 0">
+      <div class="empty-title">{{ 'maintenance.empty' | translate }}</div>
+    </div>
+
+    <div class="week">
+      <div class="day" *ngFor="let d of plan.days" [class.bad]="!d.repairOk">
+        <div class="day-head">
+          <div class="day-date">{{ d.date | date:'EEE d' }}</div>
+          <div class="day-meta" *ngIf="d.condition">{{ 'weather.' + d.condition | translate }} · {{ (d.rainMm || 0) | number:'1.0-1' }} mm</div>
+        </div>
+        <div class="day-flags">
+          <span class="flag" [class.on]="d.repairOk">{{ 'maintenance.repairs' | translate }}</span>
+          <span class="flag" [class.on]="d.cleaningOk">{{ 'maintenance.cleaning' | translate }}</span>
+        </div>
+        <div class="task" *ngFor="let t of d.tasks">
+          <span class="task-type" [ngClass]="'t-' + t.type">{{ 'maintenance.type.' + t.type | translate }}</span>
+          <a *ngIf="t.panelId" [routerLink]="['/panel-history']" [queryParams]="{ panelId: t.panelId }">({{ t.rowNumber }}, {{ t.columnNumber }}) {{ t.defectType }}</a>
+          <span *ngIf="!t.panelId">{{ 'maintenance.postStorm' | translate }}</span>
+        </div>
+        <div class="day-empty" *ngIf="d.tasks.length === 0">-</div>
+      </div>
+    </div>
+    <p class="disclaimer">{{ 'maintenance.disclaimer' | translate }}</p>
+  </ng-container>
+</div>

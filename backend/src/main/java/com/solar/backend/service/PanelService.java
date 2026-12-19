@@ -1,5 +1,6 @@
 package com.solar.backend.service;
 
+import com.solar.backend.util.CsvLineUtil;
 import com.solar.backend.mapper.InspectionMapper;
 import com.solar.backend.mapper.PanelMapper;
 import com.solar.backend.model.Farm;
@@ -108,6 +109,27 @@ public class PanelService {
     
     
     
+    public PanelDTO getPanel(Long panelId) {
+        Panel panel = panelRepository.findById(panelId)
+                .orElseThrow(() -> new IllegalArgumentException("Panel not found with id " + panelId));
+        farmAccessService.requireAccess(panel.getFarm() != null ? panel.getFarm().getId() : null);
+        return PanelMapper.toDTO(panel);
+    }
+
+    public PanelDTO updateWarranty(Long panelId, PanelDTO request) {
+        Panel panel = panelRepository.findById(panelId)
+                .orElseThrow(() -> new IllegalArgumentException("Panel not found with id " + panelId));
+        farmAccessService.requireAccess(panel.getFarm() != null ? panel.getFarm().getId() : null);
+        panel.setInstallDate(request.getInstallDate());
+        Integer years = request.getWarrantyYears();
+        panel.setWarrantyYears(years != null ? Math.max(0, Math.min(60, years)) : null);
+        Panel saved = panelRepository.save(panel);
+        auditLogService.logCurrentUser("UPDATE_PANEL_WARRANTY",
+                "Panel " + panel.getRowNumber() + "-" + panel.getColumnNumber()
+                        + " -> installDate=" + saved.getInstallDate() + ", warrantyYears=" + saved.getWarrantyYears());
+        return PanelMapper.toDTO(saved);
+    }
+
     public PanelDTO updatePanelSpecs(Long panelId, PanelDTO request) {
         Panel panel = panelRepository.findById(panelId)
                 .orElseThrow(() -> new IllegalArgumentException("Panel not found with id " + panelId));
@@ -140,6 +162,7 @@ public class PanelService {
 
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
+                if (lineNumber == 1) line = CsvLineUtil.stripBom(line);
                 if (line.isBlank()) continue;
 
                 if (isFirstLine) {
@@ -149,7 +172,7 @@ public class PanelService {
                     }
                 }
 
-                String[] parts = line.split(",");
+                String[] parts = CsvLineUtil.split(line);
                 if (parts.length < 2) {
                     errors.add("Line " + lineNumber + ": expected at least 'row,column', got '" + line + "'");
                     continue;

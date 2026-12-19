@@ -1,0 +1,109 @@
+# Run everything on one server:   cp deploy/.env.example .env  &&  docker compose up -d --build
+# The web app and the phone app then talk to  https://$DOMAIN
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_DATABASE: solardrone_db
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD}"]
+      interval: 10s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/solardrone_db?serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 1GB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 1GB
+      FILE_UPLOAD_DIR: /data/uploads/images
+      FILE_VIDEO_UPLOAD_DIR: /data/uploads/videos
+      FILE_LOGO_UPLOAD_DIR: /data/uploads/logos
+      VIDEO_SCENE_CHANGE_THRESHOLD: "0.3"
+      FFMPEG_PATH: ffmpeg
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_EXPIRATION_MS: "86400000"
+      SPRING_MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: "587"
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      CURRENCY_RATE_EUR_PER_USD: ${EUR_PER_USD:-0.92}
+      CURRENCY_RATE_RON_PER_USD: ${RON_PER_USD:-4.6}
+      AI_SOILING_SERVICE_URL: http://ai-soiling:8081/predict
+      AI_DEFECT_SERVICE_URL: http://ai-defect:8082/predict
+      AI_TRACKER: bytetrack
+      AI_TRACKER_MIN_FRAMES: "5"
+      AI_TRACKER_VID_STRIDE: "1"
+      APP_FRONTEND_URL: https://${DOMAIN:-localhost}
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
+    volumes:
+      - uploads:/data/uploads
+      - ./secrets:/secrets:ro
+
+  ai-soiling:
+    build:
+      context: .
+      dockerfile: ai-engine/Dockerfile
+      args:
+        SERVICE: soiling
+    restart: unless-stopped
+    environment:
+      PORT: "8081"
+    volumes:
+      - ./ai-engine/models:/app/models:ro
+      - ./models:/models:ro
+
+  ai-defect:
+    build:
+      context: .
+      dockerfile: ai-engine/Dockerfile
+      args:
+        SERVICE: defect_detection
+    restart: unless-stopped
+    environment:
+      PORT: "8082"
+      DEFECT_BACKEND: ${DEFECT_BACKEND:-yolo}
+    volumes:
+      - ./ai-engine/models:/app/models:ro
+      - ./models:/models:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [backend, web]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

@@ -21,7 +21,11 @@ public class InspectionMapper {
         dto.setProcessingStatus(entity.getProcessingStatus());
         dto.setFrameIndex(entity.getFrameIndex());
         dto.setFrameTimestampSeconds(entity.getFrameTimestampSeconds());
+        dto.setGpsMatchDistanceM(entity.getGpsMatchDistanceM());
+        dto.setDetectionBoxes(entity.getDetectionBoxes());
         dto.setUploadedBy(entity.getUploadedBy());
+        dto.setFeedbackStatus(entity.getFeedbackStatus());
+        dto.setCorrectedDefectType(entity.getCorrectedDefectType());
         if (entity.getVideoBatch() != null) {
             dto.setVideoBatchId(entity.getVideoBatch().getId());
         }

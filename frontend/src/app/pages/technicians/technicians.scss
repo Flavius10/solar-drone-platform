@@ -1,0 +1,29 @@
+.page-container {
+  display: block;
+  padding: 0;
+}
+
+.tech-card {
+  max-width: none;
+  margin: 1.25rem 0;
+}
+
+.tech-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sub {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+  background: #ffffff;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}

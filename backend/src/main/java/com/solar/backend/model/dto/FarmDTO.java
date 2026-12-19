@@ -18,8 +18,15 @@ public class FarmDTO {
     private Double criticalConfidenceThreshold;
     private Set<String> criticalDefectTypes;
     private String webhookUrl;
+    private String whatsappPhone;
+    private String whatsappApiKey;
+    private Boolean whatsappConfigured;
+    private Boolean monthlyReportEnabled;
+    private String reportRecipients;
     private String currency;
     private Double laborRatePerHour;
+    private Double energyPricePerKwh;
+    private Double peakSunHours;
     private String reportCompanyName;
     private String reportAccentColor;
     

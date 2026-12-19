@@ -31,10 +31,13 @@ public class NotificationService {
     private final FarmAccessService farmAccessService;
     private final SseNotificationService sseNotificationService;
     private final WebhookService webhookService;
+    private final PushService pushService;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
                                 EmailService emailService, FarmAccessService farmAccessService,
-                                SseNotificationService sseNotificationService, WebhookService webhookService) {
+                                SseNotificationService sseNotificationService, WebhookService webhookService,
+                                PushService pushService) {
+        this.pushService = pushService;
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
@@ -77,6 +80,8 @@ public class NotificationService {
 
         sseNotificationService.broadcast("notification", NotificationMapper.toDTO(notification), farmIdOf(notification));
 
+        sendPush(inspection, notification.getMessage());
+
         List<UserAccount> recipients = userRepository.findAll().stream()
                 .filter(u -> "ADMIN".equals(u.getRole()) || "TECHNICIAN".equals(u.getRole()))
                 .filter(u -> u.getEmail() != null && !u.getEmail().isBlank())
@@ -102,6 +107,34 @@ public class NotificationService {
                 
                 System.err.println("Failed to send webhook alert for farm '" + farm.getName() + "': " + e.getMessage());
             }
+        }
+        sendWhatsappAlert(farm, "Critical " + inspection.getDefectType() + " detected on panel (" + panelLabel + ") - "
+                + Math.round(inspection.getConfidenceScore() * 100) + "% confidence.");
+    }
+
+    private void sendPush(Inspection inspection, String message) {
+        try {
+            Long farmId = inspection.getPanel() != null && inspection.getPanel().getFarm() != null
+                    ? inspection.getPanel().getFarm().getId() : null;
+            java.util.Set<String> usernames = new java.util.HashSet<>();
+            for (UserAccount u : userRepository.findAll()) {
+                if ("VIEWER".equals(u.getRole())) continue;
+                boolean admin = "ADMIN".equals(u.getRole());
+                boolean onFarm = farmId != null && u.getFarms().stream().anyMatch(f -> farmId.equals(f.getId()));
+                if (admin || onFarm) usernames.add(u.getUsername());
+            }
+            pushService.sendToUsers(usernames, "Axela - critical defect", message, "/reports");
+        } catch (Exception e) {
+            System.err.println("Failed to send push: " + e.getMessage());
+        }
+    }
+
+    private void sendWhatsappAlert(Farm farm, String text) {
+        if (farm == null || farm.getWhatsappPhone() == null || farm.getWhatsappApiKey() == null) return;
+        try {
+            webhookService.sendWhatsapp(farm.getWhatsappPhone(), farm.getWhatsappApiKey(), text);
+        } catch (Exception e) {
+            System.err.println("Failed to send WhatsApp alert for farm '" + farm.getName() + "': " + e.getMessage());
         }
     }
 

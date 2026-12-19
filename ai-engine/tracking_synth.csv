@@ -1,0 +1,9 @@
+video,model,tracker,vid_stride,min_frames,frames_analyzed,raw_detections,tracked_unique,truth_total,seconds,per_label,abs_error,rel_error_pct,naive_error_pct
+synthetic_25defects_seed1.mp4,defect,bytetrack,1,3,1950,0,0,25,678.9,CRACK:0/25,25,100.0,100.0
+synthetic_25defects_seed1.mp4,defect,bytetrack,1,5,1950,0,0,25,537.3,CRACK:0/25,25,100.0,100.0
+synthetic_25defects_seed1.mp4,defect,bytetrack,2,3,975,0,0,25,258.7,CRACK:0/25,25,100.0,100.0
+synthetic_25defects_seed1.mp4,defect,bytetrack,2,5,975,0,0,25,263.9,CRACK:0/25,25,100.0,100.0
+synthetic_25defects_seed1.mp4,defect,iou,1,3,1950,3,0,25,518.6,CRACK:0/25,25,100.0,88.0
+synthetic_25defects_seed1.mp4,defect,iou,1,5,1950,3,0,25,531.6,CRACK:0/25,25,100.0,88.0
+synthetic_25defects_seed1.mp4,defect,iou,2,3,975,1,0,25,264.9,CRACK:0/25,25,100.0,96.0
+synthetic_25defects_seed1.mp4,defect,iou,2,5,975,1,0,25,269.0,CRACK:0/25,25,100.0,96.0

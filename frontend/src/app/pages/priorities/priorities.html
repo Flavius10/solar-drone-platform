@@ -1,0 +1,191 @@
+<div class="page-container">
+  <h3>{{ 'priorities.title' | translate }}</h3>
+  <p>{{ 'priorities.subtitle' | translate }}</p>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <div class="alert-items">
+      <div class="alert-item static">
+        <span class="alert-text">{{ errorMessage }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card weather-card" *ngIf="weather">
+    <div class="card-block">
+      <div class="card-title">{{ 'weather.title' | translate }} <span class="weather-loc" *ngIf="weather.locationName">- {{ weather.locationName }}</span></div>
+      <div class="weather-advice" [ngClass]="weather.cleaningAdvice === 'GOOD_WINDOW' ? 'advice-good' : 'advice-warn'">
+        <ng-container *ngIf="weather.cleaningAdvice === 'GOOD_WINDOW'">{{ 'weather.goodWindow' | translate }}</ng-container>
+        <ng-container *ngIf="weather.cleaningAdvice === 'POSTPONE_RAIN'">{{ 'weather.postponeRain' | translate }} ({{ weather.rainDate }})</ng-container>
+      </div>
+      <div class="weather-advice advice-info" *ngIf="weather.inspectAfterDate">
+        {{ 'weather.inspectAfterStorm' | translate }} ({{ weather.inspectAfterDate }})
+      </div>
+      <div class="weather-days">
+        <div class="weather-day" *ngFor="let d of weather.days">
+          <div class="day-date">{{ d.date | date:'EEE d' }}</div>
+          <div class="day-cond">{{ 'weather.' + d.condition | translate }}</div>
+          <div class="day-temp" *ngIf="d.temperatureMax != null">{{ d.temperatureMax | number:'1.0-0' }}&deg;</div>
+          <div class="day-rain">{{ (d.precipitationMm || 0) | number:'1.0-1' }} mm</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card row-alert-card" *ngIf="rowAlerts.length > 0">
+    <div class="card-block">
+      <div class="card-title">{{ 'rowAlerts.title' | translate }}</div>
+      <p class="contractors-help">{{ 'rowAlerts.help' | translate }}</p>
+      <div class="row-alert" *ngFor="let a of rowAlerts">
+        <div class="row-alert-head">
+          <strong>{{ 'rowAlerts.row' | translate }} {{ a.rowNumber }}</strong>
+          <span class="label label-danger">{{ a.defectiveCount }} / {{ a.totalPanels }} {{ 'rowAlerts.defective' | translate }} ({{ a.sharePercent | number:'1.0-0' }}%)</span>
+          <span class="kwh">{{ a.monthlyLoss | cost:a.currency }} / {{ 'workOrders.month' | translate }}</span>
+        </div>
+        <div class="row-alert-cause">{{ 'rowAlerts.cause.' + a.probableCause | translate }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-row" *ngIf="items.length > 0">
+    <div class="summary-card">
+      <div class="summary-label">{{ 'priorities.defectivePanels' | translate }}</div>
+      <div class="summary-value">{{ items.length }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">{{ 'priorities.monthlyLoss' | translate }}</div>
+      <div class="summary-value">{{ totalMonthlyLoss | cost:currency }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">{{ 'priorities.monthlyKwh' | translate }}</div>
+      <div class="summary-value">{{ totalMonthlyKwh | number:'1.0-0' }} kWh</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">{{ 'priorities.totalRepair' | translate }}</div>
+      <div class="summary-value">{{ totalRepairCost | cost:currency }}</div>
+    </div>
+  </div>
+
+  <div class="skeleton-list" *ngIf="isLoading && items.length === 0"><div class="skeleton skeleton-row" *ngFor="let n of [1,2,3,4,5]"></div></div>
+
+  <div class="empty-state" *ngIf="!isLoading && items.length === 0 && !errorMessage">
+    <div class="empty-title">{{ 'priorities.empty' | translate }}</div>
+    <a class="btn btn-sm btn-primary" routerLink="/new-inspection">{{ 'emptyState.startInspection' | translate }}</a>
+  </div>
+
+  <clr-datagrid *ngIf="items.length > 0" [clrDgLoading]="isLoading">
+    <clr-dg-column>{{ 'priorities.rank' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'dashboard.panel' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'dashboard.defectType' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'dashboard.estCost' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'priorities.lossPerMonth' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'priorities.payback' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'priorities.urgency' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'priorities.warranty' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'reports.action' | translate }}</clr-dg-column>
+
+    <clr-dg-row *ngFor="let item of items">
+      <clr-dg-cell>#{{ item.rank }}</clr-dg-cell>
+      <clr-dg-cell>({{ item.rowNumber }}, {{ item.columnNumber }}){{ item.panelLabel ? ' - ' + item.panelLabel : '' }}</clr-dg-cell>
+      <clr-dg-cell>{{ item.defectType }}</clr-dg-cell>
+      <clr-dg-cell>
+        {{ item.repairCost | cost:item.currency }}
+        <span class="label label-success" *ngIf="item.costSource === 'QUOTES'">{{ 'priorities.realQuotes' | translate }} ({{ item.quoteCount }})</span>
+        <span class="kwh" *ngIf="item.costSource !== 'QUOTES'">{{ 'priorities.estimated' | translate }}</span>
+      </clr-dg-cell>
+      <clr-dg-cell>{{ item.monthlyLossMoney | cost:item.currency }} <span class="kwh">({{ item.monthlyLossKwh | number:'1.0-1' }} kWh)</span></clr-dg-cell>
+      <clr-dg-cell>
+        <ng-container *ngIf="item.paybackDays != null; else noPayback">{{ item.paybackDays | number:'1.0-0' }} {{ 'priorities.days' | translate }}</ng-container>
+        <ng-template #noPayback>-</ng-template>
+      </clr-dg-cell>
+      <clr-dg-cell>
+        <span class="label" [ngClass]="{'label-danger': urgency(item) === 'high', 'label-warning': urgency(item) === 'medium', 'label-success': urgency(item) === 'low'}">
+          {{ 'priorities.urgency.' + urgency(item) | translate }}
+        </span>
+      </clr-dg-cell>
+      <clr-dg-cell>
+        <span class="label" *ngIf="item.underWarranty === true" [ngClass]="'label-success'">{{ 'priorities.underWarranty' | translate }}</span>
+        <span *ngIf="item.underWarranty !== true">-</span>
+      </clr-dg-cell>
+      <clr-dg-cell>
+        <button class="btn btn-sm btn-link" (click)="openQuote(item)">{{ 'priorities.requestQuotes' | translate }}</button>
+        <a class="btn btn-sm btn-link" [routerLink]="['/work-orders']" [queryParams]="{ panelId: item.panelId }">{{ 'priorities.createWorkOrder' | translate }}</a>
+      </clr-dg-cell>
+    </clr-dg-row>
+
+    <clr-dg-footer>{{ items.length }} {{ 'priorities.rowsShown' | translate }}</clr-dg-footer>
+  </clr-datagrid>
+
+  <p class="quote-ok" *ngIf="quoteMessage === 'sent'">{{ 'priorities.quotesSent' | translate }} <a routerLink="/quotes">{{ 'nav.quotes' | translate }}</a></p>
+
+  <div class="card quote-form-card" *ngIf="quoteTarget">
+    <div class="card-block">
+      <div class="card-title">{{ 'priorities.requestQuotes' | translate }} - ({{ quoteTarget.rowNumber }}, {{ quoteTarget.columnNumber }}) {{ quoteTarget.defectType }}</div>
+      <p class="contractors-help">{{ 'priorities.quoteHelp' | translate }}</p>
+      <div *ngIf="ownTechnicians.length > 0" class="quote-pick">
+        <strong>{{ 'technicians.own' | translate }}</strong>
+        <label *ngFor="let t of ownTechnicians; let i = index">
+          <input type="checkbox" [(ngModel)]="ownSelected[i]" [name]="'os' + i"> {{ t.name }} <span class="kwh">({{ t.email }}<span *ngIf="t.area">, {{ t.area }}</span>)</span>
+        </label>
+      </div>
+      <div *ngIf="contractorsWithEmail().length > 0" class="quote-pick">
+        <label *ngFor="let x of contractorsWithEmail()">
+          <input type="checkbox" [(ngModel)]="quoteSelected[x.index]" [name]="'qs' + x.index"> {{ x.c.name }} <span class="kwh">({{ x.c.email }})</span>
+        </label>
+      </div>
+      <p class="contractors-empty" *ngIf="contractorsWithEmail().length === 0 && ownTechnicians.length === 0">{{ 'priorities.quoteNoContractors' | translate }}</p>
+      <label>{{ 'priorities.quoteEmails' | translate }}</label>
+      <input class="clr-input quote-wide" [(ngModel)]="quoteManualEmails" name="quoteEmails" placeholder="firma@example.com, alta@example.com">
+      <label>{{ 'priorities.quoteDetails' | translate }}</label>
+      <textarea class="clr-textarea quote-wide" rows="2" [(ngModel)]="quoteDescription" name="quoteDesc"></textarea>
+      <p class="contractors-error" *ngIf="quoteError">{{ quoteError === 'noRecipients' ? ('priorities.quoteNoRecipients' | translate) : quoteError }}</p>
+      <button class="btn btn-sm btn-primary" [disabled]="quoteSending" (click)="sendQuote()">{{ 'priorities.quoteSend' | translate }}</button>
+      <button class="btn btn-sm btn-link" (click)="closeQuote()">{{ 'common.cancel' | translate }}</button>
+    </div>
+  </div>
+
+  <div class="card contractors-card">
+    <div class="card-block">
+      <div class="card-title">{{ 'contractors.title' | translate }}</div>
+      <p class="contractors-help">{{ 'contractors.help' | translate }}</p>
+      <div class="contractors-controls">
+        <label>{{ 'contractors.radius' | translate }}</label>
+        <select class="clr-select" [(ngModel)]="radiusKm" name="radiusKm">
+          <option [ngValue]="15">15 km</option>
+          <option [ngValue]="30">30 km</option>
+          <option [ngValue]="60">60 km</option>
+          <option [ngValue]="100">100 km</option>
+        </select>
+        <button class="btn btn-sm btn-primary" [disabled]="contractorsLoading" (click)="findContractors()">
+          {{ (contractorsLoading ? 'common.loading' : 'contractors.search') | translate }}
+        </button>
+      </div>
+      <p class="contractors-error" *ngIf="contractorsError">{{ contractorsError }}</p>
+      <p class="contractors-empty" *ngIf="contractorsSearched && contractors.length === 0 && !contractorsError">{{ 'contractors.none' | translate }}</p>
+      <p class="contractors-more" *ngIf="contractorsSearched && contractors.length < 5">
+        <a href="https://www.google.com/maps/search/?api=1&query=solar+panel+installer" target="_blank" rel="noopener noreferrer">{{ 'contractors.googleMaps' | translate }}</a>
+      </p>
+      <div class="contractor-list" *ngIf="contractors.length > 0">
+        <div class="contractor" *ngFor="let c of contractors">
+          <div class="contractor-main">
+            <div class="contractor-name">
+              {{ c.name }}
+              <span class="label" [ngClass]="c.solarSpecialist ? 'label-success' : ''">{{ 'contractors.cat.' + c.category | translate }}</span>
+            </div>
+            <div class="contractor-meta">
+              {{ c.distanceKm | number:'1.0-1' }} km<span *ngIf="c.address"> - {{ c.address }}</span>
+            </div>
+          </div>
+          <div class="contractor-links">
+            <a *ngIf="c.phone" [href]="'tel:' + c.phone">{{ c.phone }}</a>
+            <a *ngIf="c.email" [href]="'mailto:' + c.email">{{ c.email }}</a>
+            <a *ngIf="c.website" [href]="c.website" target="_blank" rel="noopener">{{ 'contractors.website' | translate }}</a>
+            <a [href]="c.mapUrl" target="_blank" rel="noopener">{{ 'contractors.map' | translate }}</a>
+          </div>
+        </div>
+      </div>
+      <p class="disclaimer" *ngIf="contractors.length > 0">{{ 'contractors.disclaimer' | translate }}</p>
+    </div>
+  </div>
+
+  <p class="disclaimer" *ngIf="items.length > 0">{{ 'priorities.disclaimer' | translate }}</p>
+</div>

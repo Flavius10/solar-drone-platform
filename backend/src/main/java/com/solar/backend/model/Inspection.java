@@ -49,9 +49,23 @@ public class Inspection {
     private Integer frameIndex;
     private Double frameTimestampSeconds;
 
+    // GPS position of the drone when the defect was seen (from the .SRT sidecar), if available
+    private Double gpsLatitude;
+    private Double gpsLongitude;
+    // distance in meters between that GPS point and the assigned panel; null when assigned without GPS
+    private Double gpsMatchDistanceM;
+
     
     
     
     
     private String uploadedBy;
+
+    private String feedbackStatus;
+    private String correctedDefectType;
+    private String feedbackBy;
+    private java.time.LocalDateTime feedbackAt;
+
+    @Column(name = "detection_boxes", columnDefinition = "TEXT")
+    private String detectionBoxes;
 }

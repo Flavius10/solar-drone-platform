@@ -27,7 +27,25 @@ public class Farm {
 
     private String location;
 
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
     private LocalDateTime createdAt;
+
+    // Georeferencing: GPS of panel (row 1, col 1), direction of the columns and spacing, used to give panels coordinates
+    @Column(name = "geo_origin_lat")
+    private Double geoOriginLat;
+    @Column(name = "geo_origin_lon")
+    private Double geoOriginLon;
+    @Column(name = "geo_bearing_deg")
+    private Double geoBearingDeg;
+    @Column(name = "geo_row_spacing_m")
+    private Double geoRowSpacingM;
+    @Column(name = "geo_col_spacing_m")
+    private Double geoColSpacingM;
 
     
     
@@ -91,6 +109,24 @@ public class Farm {
     
     
     
+    @Column(name = "energy_price_per_kwh")
+    private Double energyPricePerKwh;
+
+    @Column(name = "peak_sun_hours")
+    private Double peakSunHours = 3.5;
+
+    @Column(name = "monthly_report_enabled")
+    private Boolean monthlyReportEnabled = false;
+
+    @Column(name = "report_recipients")
+    private String reportRecipients;
+
+    @Column(name = "whatsapp_phone")
+    private String whatsappPhone;
+
+    @Column(name = "whatsapp_api_key")
+    private String whatsappApiKey;
+
     @Column(name = "report_company_name")
     private String reportCompanyName;
 

@@ -8,7 +8,11 @@ import com.solar.backend.service.WorkOrderService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.File;
+import java.nio.file.Files;
 
 import java.util.List;
 
@@ -59,6 +63,36 @@ public class WorkOrderController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/photos")
+    public ResponseEntity<?> addPhoto(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        try {
+            return ResponseEntity.ok(workOrderService.addPhoto(id, file));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        } catch (java.io.IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error: could not store the photo.");
+        }
+    }
+
+    @GetMapping("/{id}/photos/{index}")
+    public ResponseEntity<?> getPhoto(@PathVariable Long id, @PathVariable int index) {
+        try {
+            File file = workOrderService.getPhotoFile(id, index);
+            String name = file.getName().toLowerCase();
+            MediaType type = name.endsWith(".png") ? MediaType.IMAGE_PNG
+                    : name.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
+            return ResponseEntity.ok().contentType(type).body(Files.readAllBytes(file.toPath()));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Error: " + e.getMessage());
+        } catch (java.io.IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error: could not read the photo.");
         }
     }
 

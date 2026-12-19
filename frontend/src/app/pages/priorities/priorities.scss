@@ -1,0 +1,229 @@
+.page-container {
+  display: block;
+  padding: 0;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.summary-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.1rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.06);
+}
+
+.kwh {
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+  background: #ffffff;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.disclaimer {
+  margin-top: 1rem;
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+}
+
+.weather-card {
+  max-width: none;
+  margin-top: 1.25rem;
+}
+
+.weather-loc {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.weather-advice {
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  margin-bottom: 0.6rem;
+  border: 1px solid transparent;
+}
+
+.advice-good {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #047857;
+}
+
+.advice-warn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #b45309;
+}
+
+.advice-info {
+  background: rgba(230, 0, 122, 0.08);
+  border-color: rgba(230, 0, 122, 0.35);
+  color: var(--accent-blue-dark);
+}
+
+.weather-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.weather-day {
+  text-align: center;
+  padding: 0.55rem 0.3rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: #fafbfd;
+}
+
+.day-date {
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.day-cond {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin: 0.15rem 0;
+}
+
+.day-temp {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.day-rain {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+}
+
+.contractors-card {
+  max-width: none;
+  margin-top: 1.5rem;
+}
+
+.contractors-help {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.contractors-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+  font-size: 0.8rem;
+}
+
+.contractors-error {
+  color: var(--status-red);
+  font-size: 0.85rem;
+}
+
+.contractors-empty {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.contractor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.contractor {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: #fafbfd;
+}
+
+.contractor-name {
+  font-weight: 700;
+}
+
+.contractor-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+
+.contractor-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.8rem;
+}
+
+.quote-form-card {
+  max-width: none;
+  margin-top: 1.25rem;
+}
+
+.quote-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0.8rem;
+  font-size: 0.85rem;
+}
+
+.quote-wide {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.7rem;
+}
+
+.quote-ok {
+  margin-top: 1rem;
+  color: #047857;
+  font-size: 0.85rem;
+}
+
+.row-alert-card {
+  max-width: none;
+  margin-top: 16px;
+}
+
+.row-alert {
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.row-alert-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row-alert-cause {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.contractors-more { margin: 10px 0 0; font-size: 13px; }
+.contractors-more a { color: var(--accent-blue-light); text-decoration: underline; }

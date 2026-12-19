@@ -11,7 +11,7 @@ export class ThemeService {
 
   constructor() {
     const stored = localStorage.getItem(STORAGE_KEY);
-    this.currentTheme = (stored === 'dark' || stored === 'light') ? stored : 'light';
+    this.currentTheme = (stored === 'dark' || stored === 'light') ? stored : 'dark';
     this.apply();
   }
 

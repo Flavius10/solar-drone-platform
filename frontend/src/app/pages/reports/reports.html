@@ -40,6 +40,8 @@
     >
       {{ 'reports.onlyMine' | translate }}
     </button>
+    <button type="button" class="btn btn-sm btn-outline" *ngIf="authService.getRole() === 'ADMIN'" (click)="downloadFeedback()">{{ 'reports.exportFeedback' | translate }}</button>
+    <button type="button" class="btn btn-sm btn-outline" *ngIf="authService.getRole() === 'ADMIN'" (click)="downloadDataset()">{{ 'reports.exportDataset' | translate }}</button>
     <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">
       {{ 'workOrders.clearFilters' | translate }}
     </button>
@@ -55,6 +57,7 @@
     <clr-dg-column>{{ 'dashboard.estCost' | translate }}</clr-dg-column>
     <clr-dg-column [clrDgField]="'uploadedBy'">{{ 'reports.uploadedBy' | translate }}</clr-dg-column>
     <clr-dg-column>{{ 'reports.action' | translate }}</clr-dg-column>
+    <clr-dg-column *ngIf="canGiveFeedback()">{{ 'reports.feedback' | translate }}</clr-dg-column>
 
     <clr-dg-row *clrDgItems="let report of filteredReports">
         <clr-dg-cell class="mono-cell">{{ report.inspectionDate }}</clr-dg-cell>
@@ -68,7 +71,14 @@
         <clr-dg-cell class="mono-cell">{{ report.confidenceScore ? (report.confidenceScore * 100) + '%' : '-' }}</clr-dg-cell>
         <clr-dg-cell class="mono-cell">{{ report.estimatedRepairCost | cost:report.costCurrency }}</clr-dg-cell>
         <clr-dg-cell class="mono-cell">{{ report.uploadedBy || '-' }}</clr-dg-cell>
-        <clr-dg-cell><button class="btn btn-sm btn-link">{{ 'reports.viewImage' | translate }}</button></clr-dg-cell>
+        <clr-dg-cell><button class="btn btn-sm btn-link" [disabled]="!report.fileName" (click)="viewImage(report)">{{ 'reports.viewImage' | translate }}</button></clr-dg-cell>
+        <clr-dg-cell *ngIf="canGiveFeedback()">
+          <select class="clr-select feedback-select" [ngModel]="feedbackValue(report)" (ngModelChange)="onFeedback(report, $event)" name="fb-{{report.id}}">
+            <option value="">-</option>
+            <option value="CORRECT">{{ 'reports.feedbackCorrect' | translate }}</option>
+            <option *ngFor="let o of feedbackOptions" [value]="o">{{ 'reports.feedbackWrong' | translate }}: {{ o === 'NONE' ? ('reports.feedbackNone' | translate) : o }}</option>
+          </select>
+        </clr-dg-cell>
     </clr-dg-row>
 
     <clr-dg-footer>{{ filteredReports.length }} / {{ reportsList.length }} {{ 'reports.rowsShown' | translate }}</clr-dg-footer>

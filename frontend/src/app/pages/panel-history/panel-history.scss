@@ -99,3 +99,135 @@
 .date-label {
   fill: var(--text-tertiary);
 }
+
+.info-card {
+  max-width: none;
+  margin-bottom: 1.5rem;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.9rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.info-label {
+  display: block;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+}
+
+.info-value {
+  display: block;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.warranty-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
+}
+
+.warranty-message {
+  font-size: 0.75rem;
+  color: var(--status-green);
+}
+
+.warranty-message.error {
+  color: var(--status-red);
+}
+
+.compare-card {
+  max-width: none;
+  margin-top: 1.5rem;
+}
+
+.compare-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.compare-stage {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  margin: 0.5rem auto 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #0b0710;
+  user-select: none;
+}
+
+.compare-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.compare-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 8px rgba(230, 0, 122, 0.6);
+  pointer-events: none;
+}
+
+.compare-tag {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 7, 16, 0.75);
+  color: #fff;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tag-before {
+  left: 10px;
+}
+
+.tag-after {
+  right: 10px;
+}
+
+.compare-slider {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  margin: 0.75rem auto 0;
+  accent-color: var(--accent-blue);
+}
+
+.compare-captions {
+  display: flex;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 0.5rem auto 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.compare-error {
+  color: var(--status-red);
+  font-size: 0.8rem;
+}

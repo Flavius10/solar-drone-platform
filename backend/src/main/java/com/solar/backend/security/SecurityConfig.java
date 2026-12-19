@@ -53,10 +53,15 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:4200"));
+        // web app (dev + configured production URL) and the installed mobile app (Capacitor webviews)
+        configuration.setAllowedOrigins(List.of("http://localhost:4200", frontendUrl,
+                "capacitor://localhost", "ionic://localhost", "http://localhost", "https://localhost"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -77,7 +82,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/users").hasRole("ADMIN")
-                        .requestMatchers("/api/auth/**", "/error").permitAll()
+                        .requestMatchers("/api/auth/**", "/error", "/api/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/farms").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/farms/*/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/farms/*/users/*").hasRole("ADMIN")
@@ -85,7 +90,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/farms/*/defaults").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/farms/*/notification-settings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/farms/*/pricing-settings").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/farms/*/georeference").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/farms/*/flight-plan/**", "/api/farms/*/flight-plan").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/farms/*/georeference/apply").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/farms/*/test-webhook").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/farms/*/test-whatsapp").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/farms/*/send-monthly-report").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/farms/*/branding-settings").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/farms/*/branding-logo").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/farms/*/branding-logo").hasRole("ADMIN")
@@ -94,12 +104,22 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/panels/bulk-import").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/panels").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/panels/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/panels/*/warranty").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/technicians").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/technicians/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/technicians/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/demo/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/inspections/upload").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers(HttpMethod.POST, "/api/inspections/upload-video").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers("/api/system/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/inspections/*/feedback").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers("/api/inspections/review/**").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers("/api/inspections/feedback/export", "/api/inspections/feedback/dataset").hasRole("ADMIN")
                         .requestMatchers("/api/inspections/**").authenticated()
                         .requestMatchers("/api/panels/**").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/work-orders/*/assign").hasAnyRole("ADMIN", "TECHNICIAN")
                         .requestMatchers(HttpMethod.PUT, "/api/work-orders/*/status").hasAnyRole("ADMIN", "TECHNICIAN")
+                        .requestMatchers(HttpMethod.POST, "/api/work-orders/*/photos").hasAnyRole("ADMIN", "TECHNICIAN")
                         .requestMatchers("/api/work-orders/**").authenticated()
                         .requestMatchers("/api/notifications/**").authenticated()
                         .requestMatchers("/api/audit-log/**").hasRole("ADMIN")

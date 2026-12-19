@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClarityModule } from '@clr/angular';
 import { Subscription } from 'rxjs';
 import { WorkOrderService } from '../../services/work-order.service';
@@ -15,7 +15,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 @Component({
   selector: 'app-work-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClarityModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, ClarityModule, TranslatePipe],
   templateUrl: './work-orders.html',
   styleUrl: './work-orders.scss'
 })
@@ -89,6 +89,74 @@ export class WorkOrders implements OnInit, OnDestroy {
         });
       }
     });
+  }
+
+  get roiCurrency(): string {
+    return this.workOrders.find(w => w.lossCurrency)?.lossCurrency || 'USD';
+  }
+
+  get recoveredTotal(): number {
+    return this.workOrders.reduce((sum, w) => sum + (w.reinspectionStatus === 'FIXED' ? (w.recoveredMonthly || 0) : 0), 0);
+  }
+
+  get pendingReinspections(): number {
+    return this.workOrders.filter(w => w.reinspectionStatus === 'PENDING').length;
+  }
+
+  get stillDefectCount(): number {
+    return this.workOrders.filter(w => w.reinspectionStatus === 'STILL_DEFECT').length;
+  }
+
+  get hasRoi(): boolean {
+    return this.workOrders.some(w => !!w.resolvedAt);
+  }
+
+  uploadPhoto(wo: WorkOrder, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    this.workOrderService.addPhoto(wo.id, file).subscribe({
+      next: (updated) => {
+        this.ngZone.run(() => {
+          this.workOrders = this.workOrders.map(w => (w.id === updated.id ? updated : w));
+          input.value = '';
+          this.cdr.detectChanges();
+        });
+      },
+      error: (error) => {
+        this.ngZone.run(() => {
+          this.message = typeof error.error === 'string' ? error.error : 'Failed to upload the photo.';
+          this.isError = true;
+          input.value = '';
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+  openPhoto(wo: WorkOrder, index: number): void {
+    this.workOrderService.getPhotoBlob(wo.id, index).subscribe({
+      next: (blob) => window.open(URL.createObjectURL(blob), '_blank'),
+      error: () => {
+        this.ngZone.run(() => {
+          this.message = 'Could not open the photo.';
+          this.isError = true;
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+  photoIndexes(wo: WorkOrder): number[] {
+    return Array.from({ length: wo.photoCount || 0 }, (_, i) => i);
+  }
+
+  isResolved(wo: WorkOrder): boolean {
+    return wo.status === 'RESOLVED' || wo.status === 'CLOSED';
+  }
+
+  canReinspect(): boolean {
+    return this.authService.getRole() !== 'VIEWER';
   }
 
   canManage(): boolean {

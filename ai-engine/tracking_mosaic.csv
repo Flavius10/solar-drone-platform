@@ -1,0 +1,5 @@
+video,model,tracker,vid_stride,min_frames,frames_analyzed,raw_detections,tracked_unique,truth_total,seconds,per_label,abs_error,rel_error_pct,naive_error_pct
+mosaic_20tiles_seed1.mp4,defect,iou,1,3,2053,10405,61,31,1060.4,BIRD_DROPPINGS:6/4;CRACK:11/5;DIODE_FAILURE:2/1;HOTSPOT:34/18;OBSTRUCTION:2/1;PID_EFFECT:6/2,30,96.8,33464.5
+mosaic_20tiles_seed1.mp4,defect,iou,1,5,2053,10405,58,31,1019.2,BIRD_DROPPINGS:6/4;CRACK:9/5;DIODE_FAILURE:2/1;HOTSPOT:33/18;OBSTRUCTION:2/1;PID_EFFECT:6/2,27,87.1,33464.5
+mosaic_20tiles_seed1.mp4,defect,bytetrack,1,3,2053,4373,43,31,1039.9,BIRD_DROPPINGS:6/4;CRACK:6/5;DIODE_FAILURE:3/1;HOTSPOT:21/18;OBSTRUCTION:2/1;PID_EFFECT:5/2,12,38.7,14006.5
+mosaic_20tiles_seed1.mp4,defect,bytetrack,1,5,2053,4373,34,31,910.8,BIRD_DROPPINGS:4/4;CRACK:5/5;DIODE_FAILURE:2/1;HOTSPOT:17/18;OBSTRUCTION:2/1;PID_EFFECT:4/2,3,9.7,14006.5

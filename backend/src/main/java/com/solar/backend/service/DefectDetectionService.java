@@ -25,7 +25,11 @@ public class DefectDetectionService {
         this.restTemplate = restTemplate;
     }
 
-    public record DefectResult(String status, double confidence) {}
+    public record Coords(double x1, double y1, double x2, double y2) {}
+
+    public record Box(String label, double confidence, Coords box) {}
+
+    public record DefectResult(String status, double confidence, java.util.List<Box> boxes) {}
 
     public DefectResult detect(String imagePath) {
         try {
@@ -47,6 +51,8 @@ public class DefectDetectionService {
 
             return response.getBody();
         } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(DefectDetectionService.class)
+                    .warn("Defect service call failed ({}): {}", defectServiceUrl, e.toString());
             return null;
         }
     }

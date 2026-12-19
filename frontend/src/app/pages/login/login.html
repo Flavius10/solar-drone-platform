@@ -10,11 +10,18 @@
       </defs>
       <rect width="100" height="100" rx="16" fill="#0b0710" stroke="#2a1830" stroke-width="0.6"/>
       <g clip-path="url(#login-icon-clip)">
-        <circle cx="50" cy="50" r="34" fill="none" stroke="url(#login-icon-grad)" stroke-width="4"/>
-        <circle cx="50" cy="50" r="3.5" fill="url(#login-icon-grad)"/>
-        <path d="M50 50 L50 12 A38 38 0 0 1 84 34 Z" fill="url(#login-icon-grad)" opacity="0.55"/>
-        <line x1="50" y1="8" x2="50" y2="18" stroke="url(#login-icon-grad)" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="76" cy="30" r="3" fill="#ff5ca8"/>
+        <g stroke="url(#login-icon-grad)" stroke-width="6" stroke-linecap="round" fill="none">
+          <line x1="30" y1="30" x2="70" y2="70"/>
+          <line x1="70" y1="30" x2="30" y2="70"/>
+        </g>
+        <g fill="none" stroke="url(#login-icon-grad)" stroke-width="5">
+          <circle cx="26" cy="26" r="13"/>
+          <circle cx="74" cy="26" r="13"/>
+          <circle cx="26" cy="74" r="13"/>
+          <circle cx="74" cy="74" r="13"/>
+        </g>
+        <rect x="38" y="38" width="24" height="24" rx="7" fill="url(#login-icon-grad)"/>
+        <circle cx="50" cy="50" r="4" fill="#0b0710"/>
       </g>
     </svg>
     <span class="login-brand-name">axela</span>
@@ -62,6 +69,16 @@
           </div>
         </form>
         <a routerLink="/forgot-password" class="forgot-password-link">{{ 'login.forgotPassword' | translate }}</a>
+        <a href="javascript:void(0)" class="forgot-password-link server-toggle" (click)="showServer = !showServer">
+          {{ 'login.server' | translate }}: {{ serverUrl }}
+        </a>
+        <div class="server-box" *ngIf="showServer">
+          <input type="url" class="clr-input" [(ngModel)]="serverUrl" name="serverUrl" placeholder="https://axela.example.com" autocapitalize="off" autocorrect="off" inputmode="url">
+          <div class="clr-subtext">{{ 'login.serverHelp' | translate }}</div>
+          <div class="alert alert-danger" *ngIf="serverError"><div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ serverError }}</span></div></div></div>
+          <button type="button" class="btn btn-sm btn-primary" (click)="saveServer()">{{ 'common.save' | translate }}</button>
+          <button type="button" class="btn btn-sm btn-link" (click)="resetServer()">{{ 'login.serverReset' | translate }}</button>
+        </div>
       </div>
     </div>
     <div class="card-footer">

@@ -115,6 +115,75 @@ export class Reports implements OnInit, OnDestroy {
     this.onlyMine = false;
   }
 
+  readonly feedbackOptions = ['NONE', 'CRACK', 'HOTSPOT', 'DIODE_FAILURE', 'PID_EFFECT', 'OBSTRUCTION', 'SOILING_LIGHT', 'SOILING_MODERATE', 'SOILING_HEAVY', 'BIRD_DROPPINGS'];
+
+  canGiveFeedback(): boolean {
+    const role = this.authService.getRole();
+    return role === 'ADMIN' || role === 'OPERATOR';
+  }
+
+  feedbackValue(report: InspectionReport): string {
+    if (report.feedbackStatus === 'CORRECT') return 'CORRECT';
+    if (report.feedbackStatus === 'WRONG') return report.correctedDefectType || '';
+    return '';
+  }
+
+  onFeedback(report: InspectionReport, value: string): void {
+    if (report.id == null || !value) return;
+    const status = value === 'CORRECT' ? 'CORRECT' : 'WRONG';
+    const corrected = status === 'WRONG' ? value : null;
+    this.inspectionService.sendFeedback(report.id, status, corrected).subscribe({
+      next: (updated) => {
+        this.ngZone.run(() => {
+          report.feedbackStatus = updated.feedbackStatus;
+          report.correctedDefectType = updated.correctedDefectType;
+          this.cdr.detectChanges();
+        });
+      },
+      error: () => {}
+    });
+  }
+
+  downloadFeedback(): void {
+    this.inspectionService.exportFeedbackCsv().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'inspection-feedback.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {}
+    });
+  }
+
+  downloadDataset(): void {
+    this.inspectionService.exportFeedbackDataset().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'axela-yolo-dataset.zip';
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {}
+    });
+  }
+
+  viewImage(report: InspectionReport): void {
+    if (report.id == null) return;
+    this.inspectionService.getImageBlob(report.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: () => {}
+    });
+  }
+
   downloadExcel(): void {
     this.reportService.exportExcel(this.currentFarmId).subscribe({
       next: (blob) => {

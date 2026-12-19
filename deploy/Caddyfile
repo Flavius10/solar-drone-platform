@@ -1,0 +1,16 @@
+# Automatic HTTPS for {$DOMAIN}. For a first test on a LAN use DOMAIN=:80 (plain HTTP).
+{$DOMAIN:localhost} {
+	encode gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			# live notifications (server-sent events) must not be buffered
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

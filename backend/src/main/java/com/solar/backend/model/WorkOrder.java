@@ -38,6 +38,13 @@ public class WorkOrder {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    private LocalDateTime resolvedAt;
+    private Double monthlyLossBefore;
+    private String lossCurrency;
+
+    @Column(columnDefinition = "TEXT")
+    private String photoPaths;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

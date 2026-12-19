@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.git
+**/uploads
+**/venv
+**/__pycache__
+ai-engine/datasets
+backend/src/main/resources/application.properties
+backend/target
+frontend/android
+frontend/ios

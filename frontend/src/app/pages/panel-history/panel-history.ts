@@ -1,8 +1,12 @@
-import { Component, OnInit, NgZone, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClarityModule } from '@clr/angular';
 import { PanelService } from '../../services/panel.service';
+import { InspectionService } from '../../services/inspection.service';
+import { AuthService } from '../../services/auth.service';
+import { Panel } from '../../models/panel.model';
 import { InspectionReport } from '../../models/inspection.model';
 import { CostPipe } from '../../pipes/cost.pipe';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -29,11 +33,11 @@ const CHART_HEIGHT = 340;
 @Component({
   selector: 'app-panel-history',
   standalone: true,
-  imports: [CommonModule, ClarityModule, RouterLink, CostPipe, TranslatePipe],
+  imports: [CommonModule, FormsModule, ClarityModule, RouterLink, CostPipe, TranslatePipe],
   templateUrl: './panel-history.html',
   styleUrl: './panel-history.scss'
 })
-export class PanelHistory implements OnInit {
+export class PanelHistory implements OnInit, OnDestroy {
   panelId: number | null = null;
   history: InspectionReport[] = [];
   isLoading = false;
@@ -51,8 +55,25 @@ export class PanelHistory implements OnInit {
   totalCost = 0;
   currency = 'USD';
 
+  panel: Panel | null = null;
+  editInstallDate = '';
+  editWarrantyYears: number | null = null;
+  savingWarranty = false;
+  warrantyMessage = '';
+  warrantyError = false;
+
+  compareOptions: InspectionReport[] = [];
+  beforeId: number | null = null;
+  afterId: number | null = null;
+  beforeUrl: string | null = null;
+  afterUrl: string | null = null;
+  sliderPos = 50;
+  compareError = '';
+
   constructor(
     private panelService: PanelService,
+    private inspectionService: InspectionService,
+    private authService: AuthService,
     private route: ActivatedRoute,
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef
@@ -67,7 +88,105 @@ export class PanelHistory implements OnInit {
       return;
     }
 
+    this.loadPanel();
     this.loadHistory();
+  }
+
+  ngOnDestroy(): void {
+    this.revokeUrl(this.beforeUrl);
+    this.revokeUrl(this.afterUrl);
+  }
+
+  get isAdmin(): boolean {
+    return this.authService.getRole() === 'ADMIN';
+  }
+
+  loadPanel(): void {
+    if (!this.panelId) return;
+    this.panelService.getPanel(this.panelId).subscribe({
+      next: (panel) => {
+        this.ngZone.run(() => {
+          this.panel = panel;
+          this.editInstallDate = panel.installDate ?? '';
+          this.editWarrantyYears = panel.warrantyYears ?? null;
+          this.cdr.detectChanges();
+        });
+      },
+      error: () => {}
+    });
+  }
+
+  saveWarranty(): void {
+    if (!this.panelId) return;
+    this.savingWarranty = true;
+    this.warrantyMessage = '';
+    this.panelService.updateWarranty(this.panelId, {
+      installDate: this.editInstallDate || null,
+      warrantyYears: this.editWarrantyYears
+    }).subscribe({
+      next: (panel) => {
+        this.ngZone.run(() => {
+          this.panel = panel;
+          this.savingWarranty = false;
+          this.warrantyError = false;
+          this.warrantyMessage = 'Saved.';
+          this.cdr.detectChanges();
+        });
+      },
+      error: (error) => {
+        this.ngZone.run(() => {
+          this.savingWarranty = false;
+          this.warrantyError = true;
+          this.warrantyMessage = typeof error.error === 'string' ? error.error : 'Failed to save warranty.';
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+  onCompareChange(side: 'before' | 'after'): void {
+    const id = side === 'before' ? this.beforeId : this.afterId;
+    if (id == null) return;
+    this.compareError = '';
+    this.inspectionService.getImageBlob(id).subscribe({
+      next: (blob) => {
+        this.ngZone.run(() => {
+          const url = URL.createObjectURL(blob);
+          if (side === 'before') {
+            this.revokeUrl(this.beforeUrl);
+            this.beforeUrl = url;
+          } else {
+            this.revokeUrl(this.afterUrl);
+            this.afterUrl = url;
+          }
+          this.cdr.detectChanges();
+        });
+      },
+      error: () => {
+        this.ngZone.run(() => {
+          this.compareError = 'Image not available for the selected inspection.';
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+  inspectionById(id: number | null): InspectionReport | undefined {
+    return this.compareOptions.find(h => h.id === id);
+  }
+
+  private revokeUrl(url: string | null): void {
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  private setupCompare(): void {
+    this.compareOptions = this.history.filter(h => h.id != null && !!h.fileName);
+    if (this.compareOptions.length >= 2) {
+      this.beforeId = this.compareOptions[0].id!;
+      this.afterId = this.compareOptions[this.compareOptions.length - 1].id!;
+      this.onCompareChange('before');
+      this.onCompareChange('after');
+    }
   }
 
   loadHistory(): void {
@@ -79,6 +198,7 @@ export class PanelHistory implements OnInit {
         this.ngZone.run(() => {
           this.history = data;
           this.buildChart();
+          this.setupCompare();
           this.isLoading = false;
           this.cdr.detectChanges();
         });

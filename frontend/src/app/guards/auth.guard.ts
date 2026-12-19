@@ -13,3 +13,18 @@ export const authGuard: CanActivateFn = () => {
   router.navigate(['/login']);
   return false;
 };
+
+export const notTechnicianGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isLoggedIn()) {
+    router.navigate(['/login']);
+    return false;
+  }
+  if (authService.getRole() === 'TECHNICIAN') {
+    router.navigate(['/work-orders']);
+    return false;
+  }
+  return true;
+};

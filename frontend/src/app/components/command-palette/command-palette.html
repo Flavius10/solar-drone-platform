@@ -1,0 +1,16 @@
+<div class="cp-backdrop" *ngIf="open" (mousedown)="close()">
+  <div class="cp-box" (mousedown)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <input #input class="cp-input" [(ngModel)]="query" (ngModelChange)="onQueryChange()" [placeholder]="'palette.placeholder' | translate" name="cpQuery" autocomplete="off">
+    <div class="cp-list">
+      <div class="cp-empty" *ngIf="filtered.length === 0">{{ 'palette.noResults' | translate }}</div>
+      <ng-container *ngFor="let g of groups">
+        <div class="cp-group">{{ 'palette.group.' + g.name | translate }}</div>
+        <div class="cp-item" *ngFor="let x of g.items" [class.active]="x.index === active" (mouseenter)="active = x.index" (click)="run(x.item)">
+          <span>{{ x.item.label }}</span>
+          <span class="cp-hint" *ngIf="x.item.hint">{{ x.item.hint }}</span>
+        </div>
+      </ng-container>
+    </div>
+    <div class="cp-footer"><kbd>↑</kbd><kbd>↓</kbd> {{ 'palette.navigate' | translate }} <kbd>Enter</kbd> {{ 'palette.select' | translate }} <kbd>Esc</kbd> {{ 'palette.close' | translate }}</div>
+  </div>
+</div>

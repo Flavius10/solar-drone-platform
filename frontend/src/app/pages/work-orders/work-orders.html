@@ -84,6 +84,21 @@
     </div>
   </div>
 
+  <div class="roi-row" *ngIf="hasRoi">
+    <div class="roi-card">
+      <div class="roi-label">{{ 'workOrders.recovered' | translate }}</div>
+      <div class="roi-value">{{ recoveredTotal | number:'1.0-0' }} {{ roiCurrency }}<span class="roi-unit"> / {{ 'workOrders.month' | translate }}</span></div>
+    </div>
+    <div class="roi-card">
+      <div class="roi-label">{{ 'workOrders.pendingReinspection' | translate }}</div>
+      <div class="roi-value">{{ pendingReinspections }}</div>
+    </div>
+    <div class="roi-card">
+      <div class="roi-label">{{ 'workOrders.stillDefect' | translate }}</div>
+      <div class="roi-value">{{ stillDefectCount }}</div>
+    </div>
+  </div>
+
   <clr-datagrid>
     <clr-dg-column [clrDgField]="'id'">ID</clr-dg-column>
     <clr-dg-column [clrDgField]="'farmName'">{{ 'workOrders.farm' | translate }}</clr-dg-column>
@@ -92,16 +107,38 @@
     <clr-dg-column [clrDgField]="'status'">{{ 'common.status' | translate }}</clr-dg-column>
     <clr-dg-column [clrDgField]="'createdBy'">{{ 'workOrders.createdBy' | translate }}</clr-dg-column>
     <clr-dg-column [clrDgField]="'assignedTo'">{{ 'workOrders.assignedTo' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'workOrders.photosRoi' | translate }}</clr-dg-column>
     <clr-dg-column *ngIf="canManage()">{{ 'common.actions' | translate }}</clr-dg-column>
 
     <clr-dg-row *clrDgItems="let wo of filteredWorkOrders">
       <clr-dg-cell class="id-cell">WO-{{ wo.id }}</clr-dg-cell>
       <clr-dg-cell>{{ wo.farmName || '-' }}</clr-dg-cell>
-      <clr-dg-cell class="mono-cell">({{ wo.panelRow }}, {{ wo.panelColumn }})</clr-dg-cell>
+      <clr-dg-cell class="mono-cell">({{ wo.panelRow }}, {{ wo.panelColumn }})
+        <a *ngIf="wo.panelLatitude != null && wo.panelLongitude != null" class="map-link" target="_blank" rel="noopener"
+           [href]="'https://www.google.com/maps/search/?api=1&query=' + wo.panelLatitude + ',' + wo.panelLongitude">{{ 'workOrders.navigate' | translate }}</a>
+      </clr-dg-cell>
       <clr-dg-cell>{{ wo.title }}</clr-dg-cell>
       <clr-dg-cell><span class="label" [ngClass]="'status-' + (wo.status | lowercase)">{{ wo.status }}</span></clr-dg-cell>
       <clr-dg-cell class="mono-cell">{{ wo.createdBy }}</clr-dg-cell>
       <clr-dg-cell class="mono-cell">{{ wo.assignedTo || '-' }}</clr-dg-cell>
+      <clr-dg-cell>
+        <div class="photo-row">
+          <button class="btn btn-sm btn-link" *ngFor="let i of photoIndexes(wo)" (click)="openPhoto(wo, i)">#{{ i + 1 }}</button>
+          <label class="btn btn-sm btn-link photo-upload" *ngIf="canManage()">
+            + {{ 'workOrders.addPhoto' | translate }}
+            <input type="file" accept="image/*" capture="environment" hidden (change)="uploadPhoto(wo, $event)">
+          </label>
+        </div>
+        <div class="roi-status" *ngIf="isResolved(wo)">
+          <span class="label" *ngIf="wo.reinspectionStatus === 'FIXED'" [ngClass]="'label-success'">{{ 'workOrders.verifiedFixed' | translate }}<ng-container *ngIf="wo.recoveredMonthly"> (+{{ wo.recoveredMonthly | number:'1.0-0' }} {{ wo.lossCurrency }}/{{ 'workOrders.month' | translate }})</ng-container></span>
+          <span class="label label-danger" *ngIf="wo.reinspectionStatus === 'STILL_DEFECT'">{{ 'workOrders.stillDefect' | translate }}</span>
+          <ng-container *ngIf="wo.reinspectionStatus === 'PENDING'">
+            <span class="label label-warning">{{ 'workOrders.pendingReinspection' | translate }}</span>
+            <a class="btn btn-sm btn-link" *ngIf="canReinspect()" [routerLink]="['/new-inspection']" [queryParams]="{ panelId: wo.panelId }">{{ 'workOrders.reinspect' | translate }}</a>
+          </ng-container>
+          <a class="btn btn-sm btn-link" *ngIf="wo.reinspectionStatus === 'STILL_DEFECT' && canReinspect()" [routerLink]="['/new-inspection']" [queryParams]="{ panelId: wo.panelId }">{{ 'workOrders.reinspect' | translate }}</a>
+        </div>
+      </clr-dg-cell>
       <clr-dg-cell *ngIf="canManage()">
         <div class="action-row">
           <input

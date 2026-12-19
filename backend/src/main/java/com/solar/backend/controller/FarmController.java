@@ -3,6 +3,10 @@ package com.solar.backend.controller;
 import com.solar.backend.model.dto.AssignUserToFarmDTO;
 import com.solar.backend.model.dto.FarmDTO;
 import com.solar.backend.service.FarmService;
+import com.solar.backend.service.ContractorSearchService;
+import com.solar.backend.service.WeatherService;
+import com.solar.backend.service.FarmInsightsService;
+import com.solar.backend.service.MonthlyReportService;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,9 +24,19 @@ import java.util.List;
 public class FarmController {
 
     private final FarmService farmService;
+    private final WeatherService weatherService;
+    private final ContractorSearchService contractorSearchService;
+    private final FarmInsightsService farmInsightsService;
+    private final MonthlyReportService monthlyReportService;
 
-    public FarmController(FarmService farmService) {
+    public FarmController(FarmService farmService, WeatherService weatherService,
+                          ContractorSearchService contractorSearchService, FarmInsightsService farmInsightsService,
+                          MonthlyReportService monthlyReportService) {
+        this.monthlyReportService = monthlyReportService;
+        this.farmInsightsService = farmInsightsService;
         this.farmService = farmService;
+        this.weatherService = weatherService;
+        this.contractorSearchService = contractorSearchService;
     }
 
     @GetMapping
@@ -58,12 +72,81 @@ public class FarmController {
         }
     }
 
+    @GetMapping("/{id}/contractors")
+    public ResponseEntity<?> getContractors(@PathVariable Long id,
+                                            @RequestParam(value = "radiusKm", defaultValue = "30") int radiusKm) {
+        try {
+            return ResponseEntity.ok(contractorSearchService.search(id, radiusKm));
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Error: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/send-monthly-report")
+    public ResponseEntity<?> sendMonthlyReport(@PathVariable Long id) {
+        try {
+            int sent = monthlyReportService.sendReport(id);
+            return ResponseEntity.ok("Report sent to " + sent + " recipient(s).");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body("Error: Failed to send the report - " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/row-alerts")
+    public ResponseEntity<?> rowAlerts(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(farmInsightsService.getRowAlerts(id));
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/maintenance-plan")
+    public ResponseEntity<?> maintenancePlan(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(farmInsightsService.getMaintenancePlan(id));
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/weather")
+    public ResponseEntity<?> getWeather(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(weatherService.getOutlook(id));
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Error: " + e.getMessage());
+        }
+    }
+
     @PutMapping("/{id}/pricing-settings")
     public ResponseEntity<?> updatePricingSettings(@PathVariable Long id, @RequestBody FarmDTO request) {
         try {
             return ResponseEntity.ok(farmService.updatePricingSettings(id, request));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Error: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/test-whatsapp")
+    public ResponseEntity<?> testWhatsapp(@PathVariable Long id) {
+        try {
+            farmService.testWhatsapp(id);
+            return ResponseEntity.ok("Test WhatsApp message sent.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body("Error: Failed to send WhatsApp message - " + e.getMessage());
         }
     }
 

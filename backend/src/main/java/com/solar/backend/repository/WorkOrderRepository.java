@@ -14,4 +14,6 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
     List<WorkOrder> findByAssignedTo(String assignedTo);
 
     List<WorkOrder> findByStatus(String status);
+
+    List<WorkOrder> findByPanel_Farm_IdAndStatusIn(Long farmId, java.util.Collection<String> statuses);
 }

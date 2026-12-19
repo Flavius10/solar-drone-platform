@@ -17,85 +17,68 @@
   </div>
 </div>
 
-<div class="card" style="margin-bottom: 20px; max-width: 500px;" *ngIf="isAdmin">
-  <div class="card-block">
-    <div class="card-title">{{ 'farmMap.addPanel' | translate }}</div>
-    <div class="card-text">
-      <form>
-        <div class="clr-form-control">
-          <label class="clr-control-label">{{ 'farmMap.row' | translate }}</label>
-          <div class="clr-control-container">
-            <input type="number" class="clr-input" [(ngModel)]="newRow" name="newRow" />
-          </div>
-        </div>
-        <div class="clr-form-control">
-          <label class="clr-control-label">{{ 'farmMap.column' | translate }}</label>
-          <div class="clr-control-container">
-            <input type="number" class="clr-input" [(ngModel)]="newColumn" name="newColumn" />
-          </div>
-        </div>
-        <div class="clr-form-control">
-          <label class="clr-control-label">{{ 'farmMap.labelOptional' | translate }}</label>
-          <div class="clr-control-container">
-            <input type="text" class="clr-input" [(ngModel)]="newLabel" name="newLabel" />
-          </div>
-        </div>
-        <div class="clr-form-control">
-          <label class="clr-control-label">{{ 'farmMap.wattageOptional' | translate }}</label>
-          <div class="clr-control-container">
-            <input type="number" class="clr-input" [(ngModel)]="newWattage" name="newWattage" [placeholder]="'farmMap.inheritsFarmDefault' | translate" />
-          </div>
-        </div>
-        <div class="clr-form-control">
-          <label class="clr-control-label">{{ 'farmMap.panelTierOptional' | translate }}</label>
-          <div class="clr-control-container">
-            <select class="clr-select" [(ngModel)]="newTier" name="newTier">
-              <option value="">{{ 'farmMap.inheritFromFarm' | translate }}</option>
-              <option value="BUDGET">{{ 'farmMap.tierBudget' | translate }}</option>
-              <option value="STANDARD">{{ 'farmMap.tierStandard' | translate }}</option>
-              <option value="PREMIUM">{{ 'farmMap.tierPremium' | translate }}</option>
-            </select>
-          </div>
-        </div>
-        <div class="alert alert-danger" role="alert" *ngIf="createError">
-          <div class="alert-items">
-            <div class="alert-item static">
-              <span class="alert-text">{{ createError }}</span>
-            </div>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-  <div class="card-footer">
-    <button class="btn btn-primary" [disabled]="isCreating" (click)="onCreatePanel()">
-      {{ (isCreating ? 'farmMap.adding' : 'farmMap.addPanel') | translate }}
-    </button>
-  </div>
-</div>
-
-<div class="card" style="margin-bottom: 20px; max-width: 500px;" *ngIf="isAdmin">
+<div class="card csv-card" *ngIf="isAdmin">
   <div class="card-block">
     <div class="card-title">{{ 'farmMap.bulkImportPanels' | translate }}</div>
-    <div class="card-text">
-      <p class="csv-format-hint">{{ 'farmMap.csvFormatHint' | translate }}</p>
-      <input type="file" class="file-input" accept=".csv" (change)="onCsvSelected($event)" />
+    <p class="csv-intro">{{ 'farmMap.csvIntro' | translate }}</p>
 
-      <div class="alert alert-success" role="alert" *ngIf="importResult">
-        <div class="alert-items">
-          <div class="alert-item static">
-           <span class="alert-text">
-              {{ 'farmMap.created' | translate }} {{ importResult.created }}, {{ 'farmMap.skippedDuplicates' | translate }} {{ importResult.skipped }}.
-              <br *ngIf="importResult.errors.length > 0" />
-              <span *ngIf="importResult.errors.length > 0">{{ importResult.errors.length }} {{ 'farmMap.errorsLabel' | translate }}: {{ importResult.errors.join('; ') }}</span>
-            </span>
-          </div>
+    <ol class="csv-steps">
+      <li>
+        <div class="csv-step-title">{{ 'farmMap.csvStep1Title' | translate }}</div>
+        <div class="csv-step-text">{{ 'farmMap.csvStep1' | translate }}</div>
+        <button type="button" class="btn btn-sm btn-outline" (click)="downloadCsvTemplate()">&darr; {{ 'farmMap.csvDownload' | translate }}</button>
+      </li>
+      <li>
+        <div class="csv-step-title">{{ 'farmMap.csvStep2Title' | translate }}</div>
+        <div class="csv-step-text">{{ 'farmMap.csvStep2' | translate }}</div>
+        <div class="csv-example-wrap">
+          <table class="csv-example">
+            <thead><tr><th>row</th><th>column</th><th>label</th><th>wattage</th><th>tier</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>1</td><td>A1</td><td>450</td><td>STANDARD</td></tr>
+              <tr><td>1</td><td>2</td><td>A2</td><td>450</td><td>PREMIUM</td></tr>
+              <tr><td>1</td><td>3</td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <dl class="csv-columns">
+          <dt>row, column</dt><dd>{{ 'farmMap.csvColPosition' | translate }}</dd>
+          <dt>label</dt><dd>{{ 'farmMap.csvColLabel' | translate }}</dd>
+          <dt>wattage</dt><dd>{{ 'farmMap.csvColWattage' | translate }}</dd>
+          <dt>tier</dt><dd>{{ 'farmMap.csvColTier' | translate }}</dd>
+        </dl>
+      </li>
+      <li>
+        <div class="csv-step-title">{{ 'farmMap.csvStep3Title' | translate }}</div>
+        <div class="csv-step-text">{{ 'farmMap.csvStep3' | translate }}</div>
+        <label class="csv-drop" [class.has-file]="selectedCsvFile">
+          <input type="file" accept=".csv,text/csv" hidden (click)="$any($event.target).value = null" (change)="onCsvSelected($event)" />
+          <span class="csv-drop-main">{{ selectedCsvFile ? selectedCsvFile.name : ('farmMap.csvChoose' | translate) }}</span>
+          <span class="csv-drop-sub" *ngIf="!selectedCsvFile">{{ 'farmMap.csvChooseHint' | translate }}</span>
+          <span class="csv-drop-sub" *ngIf="selectedCsvFile">{{ csvFileSize }}</span>
+        </label>
+      </li>
+    </ol>
+
+    <p class="csv-note">{{ 'farmMap.csvSkipNote' | translate }}</p>
+
+    <div class="alert alert-danger" role="alert" *ngIf="importFailed">
+      <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ 'farmMap.importFailed' | translate }}</span></div></div>
+    </div>
+    <div class="alert alert-success" role="alert" *ngIf="importResult">
+      <div class="alert-items">
+        <div class="alert-item static">
+          <span class="alert-text">
+            {{ 'farmMap.created' | translate }} {{ importResult.created }}, {{ 'farmMap.skippedDuplicates' | translate }} {{ importResult.skipped }}.
+            <br *ngIf="importResult.errors.length > 0" />
+            <span *ngIf="importResult.errors.length > 0">{{ importResult.errors.length }} {{ 'farmMap.errorsLabel' | translate }}: {{ importResult.errors.join('; ') }}</span>
+          </span>
         </div>
       </div>
     </div>
   </div>
   <div class="card-footer">
-    <button class="btn btn-primary" [disabled]="isImporting" (click)="onBulkImport()">
+    <button class="btn btn-primary" [disabled]="isImporting || !selectedCsvFile" (click)="onBulkImport()">
       {{ (isImporting ? 'farmMap.importing' : 'farmMap.importCsv') | translate }}
     </button>
   </div>
@@ -109,7 +92,53 @@
   <p>{{ 'farmMap.noPanelsYet' | translate }}</p>
 </div>
 
-<div class="grid-legend" *ngIf="!isLoading && panels.length > 0">
+<div class="card coverage-card" *ngIf="!isLoading && panels.length > 0">
+  <div class="card-block">
+    <div class="card-title">{{ 'farmMap.coverageTitle' | translate }}</div>
+    <div class="coverage-controls">
+      <label>{{ 'farmMap.notInspectedIn' | translate }}</label>
+      <select class="clr-select" [(ngModel)]="staleDays" name="staleDays">
+        <option [ngValue]="14">14 {{ 'farmMap.days' | translate }}</option>
+        <option [ngValue]="30">30 {{ 'farmMap.days' | translate }}</option>
+        <option [ngValue]="60">60 {{ 'farmMap.days' | translate }}</option>
+        <option [ngValue]="90">90 {{ 'farmMap.days' | translate }}</option>
+      </select>
+    </div>
+    <div class="coverage-bar"><div class="coverage-fill" [style.width.%]="coveragePercent"></div></div>
+    <div class="coverage-summary">
+      <strong>{{ coveragePercent }}%</strong> {{ 'farmMap.coverageOf' | translate }}
+      ({{ panels.length - stalePanels.length }} / {{ panels.length }})
+      <span *ngIf="neverInspectedCount > 0"> - {{ neverInspectedCount }} {{ 'farmMap.neverInspected' | translate }}</span>
+    </div>
+    <div class="stale-rows" *ngIf="staleRows.length > 0">
+      <span class="stale-chip" *ngFor="let r of staleRows">{{ 'farmMap.rowLabel' | translate }} {{ r.row }}: {{ r.count }}</span>
+    </div>
+    <div class="coverage-ok" *ngIf="staleRows.length === 0">{{ 'farmMap.allCovered' | translate }}</div>
+  </div>
+</div>
+
+<div class="view-toggle" *ngIf="!isLoading && panels.length > 0">
+  <button class="btn btn-sm" [ngClass]="viewMode === 'status' ? 'btn-primary' : 'btn-outline'" (click)="setViewMode('status')">{{ 'farmMap.viewStatus' | translate }}</button>
+  <button class="btn btn-sm" [ngClass]="viewMode === 'heat' ? 'btn-primary' : 'btn-outline'" (click)="setViewMode('heat')">{{ 'farmMap.viewHeat' | translate }}</button>
+  <button class="btn btn-sm" [ngClass]="viewMode === 'coverage' ? 'btn-primary' : 'btn-outline'" (click)="setViewMode('coverage')">{{ 'farmMap.viewCoverage' | translate }}</button>
+  <span class="heat-note" *ngIf="viewMode === 'heat'">{{ 'farmMap.heatTotal' | translate }}: {{ heatTotal | cost:heatCurrency }} / {{ 'farmMap.month' | translate }}</span>
+</div>
+
+<div class="heat-legend" *ngIf="!isLoading && panels.length > 0 && viewMode === 'heat'">
+  <span>{{ 'farmMap.heatLow' | translate }}</span><div class="heat-bar"></div><span>{{ 'farmMap.heatHigh' | translate }}</span>
+  <span class="heat-note">{{ 'farmMap.heatHint' | translate }}</span>
+</div>
+
+<div class="grid-legend" *ngIf="!isLoading && panels.length > 0 && viewMode === 'coverage'">
+  <span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span> {{ 'farmMap.cov7' | translate }}</span>
+  <span class="legend-item"><span class="legend-swatch" style="background:#84cc16"></span> {{ 'farmMap.cov30' | translate }}</span>
+  <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span> {{ 'farmMap.cov90' | translate }}</span>
+  <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span> {{ 'farmMap.covOld' | translate }}</span>
+  <span class="legend-item"><span class="legend-swatch" style="background:#4b5563"></span> {{ 'farmMap.covNever' | translate }}</span>
+  <a class="legend-item" routerLink="/flight-planner" [queryParams]="{ focus: 'STALE' }">{{ 'farmMap.planFlight' | translate }} ›</a>
+</div>
+
+<div class="grid-legend" *ngIf="!isLoading && panels.length > 0 && viewMode === 'status'">
   <span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span> {{ 'farmMap.statusOk' | translate }}</span>
   <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span> {{ 'farmMap.statusDefect' | translate }}</span>
   <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span> {{ 'farmMap.statusProcessing' | translate }}</span>
@@ -130,7 +159,7 @@
           class="grid-cell"
           [style.grid-row]="'' + (ri + 1)"
           [style.grid-column]="'' + (ci + 2)"
-          [style.background-color]="getStatusColor(getPanelAt(row, col))"
+          [style.background-color]="getCellColor(getPanelAt(row, col))"
           [title]="'R' + row + '-C' + col"
           (click)="selectPanel(getPanelAt(row, col))"
         ></div>

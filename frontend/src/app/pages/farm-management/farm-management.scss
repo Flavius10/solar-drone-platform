@@ -44,3 +44,11 @@ tr {
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+.wa-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  max-width: 360px;
+}

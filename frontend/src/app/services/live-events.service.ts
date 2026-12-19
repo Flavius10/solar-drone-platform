@@ -1,13 +1,14 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Subject } from 'rxjs';
 import { AuthService } from './auth.service';
+import { API_BASE } from '../config/api.config';
 
 export interface LiveEvent<T = any> {
   type: string;
   data: T;
 }
 
-const STREAM_URL = 'http://localhost:8080/api/notifications/stream';
+const STREAM_URL = API_BASE + '/api/notifications/stream';
 
 const EVENT_NAMES = [
   'connected',

@@ -1,0 +1,34 @@
+<div class="page-container">
+  <h3>{{ 'systemStatus.title' | translate }}</h3>
+  <p>{{ 'systemStatus.subtitle' | translate }}</p>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ errorMessage }}</span></div></div>
+  </div>
+
+  <div class="sys-actions">
+    <button class="btn btn-sm btn-outline" [disabled]="isLoading" (click)="load()">{{ 'systemStatus.refresh' | translate }}</button>
+    <span class="sys-summary" *ngIf="status">
+      {{ failing === 0 ? ('systemStatus.allOk' | translate) : (failing + ' ' + ('systemStatus.problems' | translate)) }}
+    </span>
+  </div>
+
+  <div class="skeleton-list" *ngIf="isLoading && !status"><div class="skeleton skeleton-row" *ngFor="let n of [1,2,3,4]"></div></div>
+
+  <div class="checks" *ngIf="status">
+    <div class="check" *ngFor="let c of status.checks">
+      <span class="dot" [class.ok]="c.ok" [class.bad]="!c.ok"></span>
+      <div>
+        <div class="check-name">{{ c.name }}</div>
+        <div class="check-detail">{{ c.detail }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="counts" *ngIf="status">
+    <div class="count" *ngFor="let e of countEntries">
+      <div class="count-label">{{ 'systemStatus.count.' + e.key | translate }}</div>
+      <div class="count-value">{{ e.value }}</div>
+    </div>
+  </div>
+</div>

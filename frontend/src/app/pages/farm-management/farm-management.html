@@ -49,6 +49,16 @@
           <button class="btn btn-primary" (click)="createFarm()">{{ 'farmManagement.createFarm' | translate }}</button>
         </div>
       </div>
+
+      <div class="card new-farm-card">
+        <div class="card-block">
+          <div class="card-title">{{ 'farmManagement.demoTitle' | translate }}</div>
+          <p style="font-size: 0.8rem; color: #666;">{{ 'farmManagement.demoHelpText' | translate }}</p>
+          <button class="btn btn-outline" [disabled]="seedingDemo" (click)="seedDemoFarm()">
+            {{ (seedingDemo ? 'common.loading' : 'farmManagement.demoCreate') | translate }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="farm-users" *ngIf="selectedFarmId">
@@ -72,6 +82,20 @@
               <input type="number" class="clr-input" [(ngModel)]="laborRatePerHour" name="laborRatePerHour" placeholder="100" />
             </div>
             <div class="clr-subtext">{{ 'farmManagement.laborRateHelpText' | translate }}</div>
+          </div>
+          <div class="clr-form-control">
+            <label class="clr-control-label">{{ 'farmManagement.energyPrice' | translate }}</label>
+            <div class="clr-control-container">
+              <input type="number" step="0.01" class="clr-input" [(ngModel)]="energyPricePerKwh" name="energyPricePerKwh" placeholder="0.15" />
+            </div>
+            <div class="clr-subtext">{{ 'farmManagement.energyPriceHelpText' | translate }}</div>
+          </div>
+          <div class="clr-form-control">
+            <label class="clr-control-label">{{ 'farmManagement.peakSunHours' | translate }}</label>
+            <div class="clr-control-container">
+              <input type="number" step="0.1" class="clr-input" [(ngModel)]="peakSunHours" name="peakSunHours" placeholder="3.5" />
+            </div>
+            <div class="clr-subtext">{{ 'farmManagement.peakSunHoursHelpText' | translate }}</div>
           </div>
         </div>
         <div class="card-footer">
@@ -139,14 +163,55 @@
             </div>
             <div class="clr-subtext">{{ 'farmManagement.webhookHelpText' | translate }}</div>
           </div>
+
+          <div class="wa-block">
+            <label class="clr-checkbox-wrapper">
+              <input type="checkbox" class="clr-checkbox" [(ngModel)]="monthlyReportEnabled" name="monthlyReportEnabled" />
+              <span class="clr-control-label">{{ 'farmManagement.monthlyReport' | translate }}</span>
+            </label>
+            <input type="text" class="clr-input" [(ngModel)]="reportRecipients" name="reportRecipients" placeholder="owner@example.com, manager@example.com">
+            <div class="clr-subtext">{{ 'farmManagement.monthlyReportHelp' | translate }}</div>
+            <button class="btn btn-sm btn-outline" type="button" [disabled]="sendingReport" (click)="sendReportNow()">
+              {{ (sendingReport ? 'farmManagement.sending' : 'farmManagement.sendReportNow') | translate }}
+            </button>
+          </div>
+
+          <div class="wa-block">
+            <div class="clr-subtext">{{ 'farmManagement.whatsappHelp' | translate }}</div>
+            <input type="text" class="clr-input" [(ngModel)]="whatsappPhone" name="whatsappPhone" placeholder="+40712345678">
+            <input type="password" class="clr-input" [(ngModel)]="whatsappApiKey" name="whatsappApiKey" [placeholder]="(whatsappConfigured ? 'farmManagement.whatsappKeySaved' : 'farmManagement.whatsappApiKey') | translate" autocomplete="off">
+          </div>
         </div>
         <div class="card-footer">
           <button class="btn btn-sm btn-outline" [disabled]="!webhookUrl || testingWebhook" (click)="testWebhook()">
             {{ (testingWebhook ? 'farmManagement.sending' : 'farmManagement.sendTestAlert') | translate }}
           </button>
+          <button class="btn btn-sm btn-outline" type="button" [disabled]="!whatsappConfigured || testingWhatsapp" (click)="testWhatsapp()">
+            {{ (testingWhatsapp ? 'farmManagement.sending' : 'farmManagement.sendTestWhatsapp') | translate }}
+          </button>
           <button class="btn btn-sm btn-primary" [disabled]="savingNotificationSettings" (click)="saveNotificationSettings()">
             {{ (savingNotificationSettings ? 'common.saving' : 'farmManagement.saveAlertSettings') | translate }}
           </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-block">
+          <div class="card-title">{{ 'farmManagement.georef' | translate }}</div>
+          <div class="clr-subtext">{{ 'farmManagement.georefHelp' | translate }}</div>
+          <div class="geo-grid">
+            <input type="number" step="any" class="clr-input" [(ngModel)]="geoLat" name="geoLat" [placeholder]="'farmManagement.geoLat' | translate">
+            <input type="number" step="any" class="clr-input" [(ngModel)]="geoLon" name="geoLon" [placeholder]="'farmManagement.geoLon' | translate">
+            <input type="number" step="any" class="clr-input" [(ngModel)]="geoBearing" name="geoBearing" [placeholder]="'farmManagement.geoBearing' | translate">
+            <input type="number" step="any" class="clr-input" [(ngModel)]="geoRowSpacing" name="geoRowSpacing" [placeholder]="'farmManagement.geoRowSpacing' | translate">
+            <input type="number" step="any" class="clr-input" [(ngModel)]="geoColSpacing" name="geoColSpacing" [placeholder]="'farmManagement.geoColSpacing' | translate">
+          </div>
+          <div class="clr-subtext" *ngIf="geoTotal > 0">{{ 'farmManagement.geoStatus' | translate }}: {{ geoWith }} / {{ geoTotal }}</div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-sm btn-outline" type="button" [disabled]="geoWith === 0" (click)="downloadGeoJson()">{{ 'farmManagement.geoExport' | translate }}</button>
+          <button class="btn btn-sm btn-outline" type="button" [disabled]="savingGeo" (click)="saveGeoref(false)">{{ 'common.save' | translate }}</button>
+          <button class="btn btn-sm btn-primary" type="button" [disabled]="savingGeo" (click)="saveGeoref(true)">{{ 'farmManagement.geoApply' | translate }}</button>
         </div>
       </div>
 

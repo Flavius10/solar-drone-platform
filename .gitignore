@@ -21,3 +21,6 @@ uploads/
 backend/src/main/resources/application.properties
 
 ai-models-plan.md
+secrets/
+.env
+ai-engine/test_videos/*.mp4

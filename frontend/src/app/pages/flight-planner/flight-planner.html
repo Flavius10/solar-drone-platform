@@ -1,0 +1,83 @@
+<h3>{{ 'flight.title' | translate }}</h3>
+<p>{{ 'flight.subtitle' | translate }}</p>
+
+<div class="flight-layout">
+  <div class="card">
+    <div class="card-block">
+      <div class="card-title">{{ 'flight.settings' | translate }}</div>
+
+      <label class="f-label">{{ 'flight.focus' | translate }}</label>
+      <select class="clr-select-input" [(ngModel)]="params.focus" name="focus">
+        <option value="ALL">{{ 'flight.focusAll' | translate }}</option>
+        <option value="ATTENTION">{{ 'flight.focusAttention' | translate }}</option>
+        <option value="DEFECTS">{{ 'flight.focusDefects' | translate }}</option>
+        <option value="STALE">{{ 'flight.focusStale' | translate }}</option>
+      </select>
+
+      <label class="f-label">{{ 'flight.altitude' | translate }}: {{ params.altitude }} m</label>
+      <input type="range" min="10" max="100" step="1" [(ngModel)]="params.altitude" name="altitude">
+
+      <label class="f-label">{{ 'flight.sideOverlap' | translate }}: {{ sidePercent }}%</label>
+      <input type="range" min="0" max="90" step="5" [(ngModel)]="sidePercent" name="side"
+             [disabled]="params.focus !== 'ALL'">
+
+      <label class="f-label">{{ 'flight.frontOverlap' | translate }}: {{ frontPercent }}%</label>
+      <input type="range" min="0" max="90" step="5" [(ngModel)]="frontPercent" name="front">
+
+      <label class="f-label">{{ 'flight.speed' | translate }}: {{ params.speed }} m/s</label>
+      <input type="range" min="1" max="15" step="0.5" [(ngModel)]="params.speed" name="speed">
+
+      <label class="f-label">{{ 'flight.fov' | translate }}: {{ params.fov }}°</label>
+      <input type="range" min="40" max="110" step="1" [(ngModel)]="params.fov" name="fov">
+      <div class="clr-subtext">{{ 'flight.fovHelp' | translate }}</div>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-primary" [disabled]="loading" (click)="generate()">{{ (loading ? 'common.saving' : 'flight.generate') | translate }}</button>
+    </div>
+  </div>
+
+  <div class="flight-main">
+    <div class="alert alert-warning" role="alert" *ngIf="error">
+      <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ error }}</span></div></div>
+    </div>
+
+    <div class="card" *ngIf="plan">
+      <div class="card-block">
+        <div class="stat-row">
+          <div class="stat"><div class="stat-v">{{ plan.distanceM | number:'1.0-0' }} m</div><div class="stat-l">{{ 'flight.distance' | translate }}</div></div>
+          <div class="stat"><div class="stat-v">{{ plan.durationMin | number:'1.0-1' }} min</div><div class="stat-l">{{ 'flight.duration' | translate }}</div></div>
+          <div class="stat"><div class="stat-v">{{ plan.batteriesNeeded }}</div><div class="stat-l">{{ 'flight.batteries' | translate }}</div></div>
+          <div class="stat"><div class="stat-v">~{{ plan.photos }}</div><div class="stat-l">{{ 'flight.photos' | translate }}</div></div>
+          <div class="stat"><div class="stat-v">{{ plan.lanes }}</div><div class="stat-l">{{ 'flight.lanes' | translate }}</div></div>
+        </div>
+
+        <svg class="preview" [attr.viewBox]="'0 0 ' + viewW + ' ' + viewH" role="img" [attr.aria-label]="'flight.title' | translate">
+          <rect x="0" y="0" [attr.width]="viewW" [attr.height]="viewH" class="preview-bg" />
+          <circle *ngFor="let d of dots" [attr.cx]="d.x" [attr.cy]="d.y" r="3.2"
+                  [attr.class]="'dot dot-' + d.state.toLowerCase()"><title>{{ d.title }}</title></circle>
+          <path [attr.d]="path" class="route" />
+          <text *ngFor="let l of lanesLabels" [attr.x]="l.x" [attr.y]="l.y - 6" class="lane-label">{{ l.n }}</text>
+          <g *ngIf="start"><circle [attr.cx]="start.x" [attr.cy]="start.y" r="6" class="start" /><text [attr.x]="start.x + 9" [attr.y]="start.y + 4" class="pin-label">{{ 'flight.start' | translate }}</text></g>
+          <g *ngIf="end"><circle [attr.cx]="end.x" [attr.cy]="end.y" r="6" class="finish" /><text [attr.x]="end.x + 9" [attr.y]="end.y + 4" class="pin-label">{{ 'flight.end' | translate }}</text></g>
+        </svg>
+
+        <div class="legend">
+          <span><i class="sw sw-defect"></i>{{ 'flight.legendDefect' | translate }}</span>
+          <span><i class="sw sw-stale"></i>{{ 'flight.legendStale' | translate }}</span>
+          <span><i class="sw sw-ok"></i>{{ 'flight.legendOk' | translate }}</span>
+          <span class="legend-note">{{ 'flight.footprint' | translate }} {{ plan.footprintM | number:'1.0-1' }} m · {{ 'flight.photoEvery' | translate }} {{ plan.photoIntervalM | number:'1.0-1' }} m</span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-outline" (click)="download('kml')">KML</button>
+        <button class="btn btn-outline" (click)="download('litchi')">Litchi (CSV)</button>
+        <button class="btn btn-outline" (click)="download('geojson')">GeoJSON</button>
+        <span class="clr-subtext safety">{{ 'flight.safety' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="card" *ngIf="!plan && !error && !loading">
+      <div class="card-block"><div class="clr-subtext">{{ 'flight.empty' | translate }}</div></div>
+    </div>
+  </div>
+</div>

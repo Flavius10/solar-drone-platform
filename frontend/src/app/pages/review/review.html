@@ -1,0 +1,80 @@
+<h3>{{ 'review.title' | translate }}</h3>
+<p>{{ 'review.subtitle' | translate }}</p>
+
+<div class="alert alert-warning" role="alert" *ngIf="error">
+  <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ error | translate }}</span></div></div>
+</div>
+
+<div class="review-layout">
+  <div class="review-main">
+    <div class="mode-toggle">
+      <button class="btn btn-sm" [ngClass]="mode === 'UNCERTAIN' ? 'btn-primary' : 'btn-outline'" (click)="setMode('UNCERTAIN')">{{ 'review.modeUncertain' | translate }}</button>
+      <button class="btn btn-sm" [ngClass]="mode === 'NEWEST' ? 'btn-primary' : 'btn-outline'" (click)="setMode('NEWEST')">{{ 'review.modeNewest' | translate }}</button>
+      <span class="session" *ngIf="doneThisSession > 0">{{ doneThisSession }} {{ 'review.doneSession' | translate }}</span>
+    </div>
+
+    <div class="card" *ngIf="current as c; else emptyState">
+      <div class="card-block">
+        <div class="stage">
+          <img *ngIf="imageUrl" [src]="imageUrl" (load)="onImageLoad($event)" alt="" />
+          <div class="stage-loading" *ngIf="!imageUrl"><div class="skeleton" style="height: 100%; width: 100%;"></div></div>
+          <div class="box" *ngFor="let b of boxes" [style.left.%]="b.style.left" [style.top.%]="b.style.top"
+               [style.width.%]="b.style.width" [style.height.%]="b.style.height">
+            <span class="box-label">{{ c.defectType }}<ng-container *ngIf="b.box.confidence !== null"> {{ b.box.confidence * 100 | number:'1.0-0' }}%</ng-container></span>
+          </div>
+        </div>
+
+        <div class="meta">
+          <span class="type-tag">{{ c.defectType }}</span>
+          <span>{{ (c.confidenceScore || 0) * 100 | number:'1.0-0' }}% {{ 'review.confidence' | translate }}</span>
+          <span *ngIf="c.panelRow">({{ c.panelRow }}, {{ c.panelColumn }})</span>
+          <span class="meta-muted">{{ c.inspectionDate }}</span>
+          <span class="meta-muted">{{ queue.length }} {{ 'review.inQueue' | translate }}</span>
+        </div>
+
+        <ng-container *ngIf="!choosingType">
+          <div class="question">{{ 'review.question' | translate }}</div>
+          <div class="actions">
+            <button class="btn btn-success-outline big" [disabled]="saving" (click)="correct()">✓ {{ 'review.correct' | translate }} <kbd>C</kbd></button>
+            <button class="btn btn-danger-outline big" [disabled]="saving" (click)="wrong()">✗ {{ 'review.wrong' | translate }} <kbd>W</kbd></button>
+            <button class="btn btn-outline big" [disabled]="saving || queue.length < 2" (click)="skip()">{{ 'review.skip' | translate }} <kbd>S</kbd></button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="choosingType">
+          <div class="question">{{ 'review.whatIsIt' | translate }}</div>
+          <div class="type-grid">
+            <button class="btn btn-outline" *ngFor="let t of types; let i = index" [disabled]="saving" (click)="pickType(t)">
+              <kbd>{{ i + 1 }}</kbd> {{ t }}
+            </button>
+            <button class="btn btn-outline none" [disabled]="saving" (click)="pickType('NONE')"><kbd>0</kbd> {{ 'review.noDefect' | translate }}</button>
+          </div>
+          <button class="btn btn-link" (click)="choosingType = false">{{ 'review.back' | translate }} <kbd>Esc</kbd></button>
+        </ng-container>
+      </div>
+    </div>
+
+    <ng-template #emptyState>
+      <div class="card"><div class="card-block empty">
+        <div class="empty-title">{{ (loading ? 'review.loading' : 'review.allDone') | translate }}</div>
+        <div class="clr-subtext" *ngIf="!loading">{{ 'review.allDoneHelp' | translate }}</div>
+      </div></div>
+    </ng-template>
+  </div>
+
+  <div class="card stats" *ngIf="stats">
+    <div class="card-block">
+      <div class="card-title">{{ 'review.statsTitle' | translate }}</div>
+      <div class="big-number">{{ stats.precisionPercent === null ? '–' : (stats.precisionPercent | number:'1.0-1') + '%' }}</div>
+      <div class="clr-subtext">{{ 'review.precisionHelp' | translate }}</div>
+      <div class="counts">
+        <div><b>{{ stats.reviewed }}</b> {{ 'review.reviewed' | translate }}</div>
+        <div><b>{{ stats.pending }}</b> {{ 'review.pending' | translate }}</div>
+      </div>
+      <div class="type-row" *ngFor="let t of stats.byType">
+        <div class="type-head"><span>{{ t.defectType }}</span><span>{{ t.precisionPercent === null ? '–' : (t.precisionPercent | number:'1.0-0') + '%' }} · {{ t.correct + t.wrong }}</span></div>
+        <div class="type-bar"><div class="type-fill" [style.width.%]="t.precisionPercent || 0"></div></div>
+      </div>
+    </div>
+  </div>
+</div>

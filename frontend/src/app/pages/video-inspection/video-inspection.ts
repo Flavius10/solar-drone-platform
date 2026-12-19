@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, NgZone, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, NgZone, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClarityModule } from '@clr/angular';
@@ -23,6 +23,15 @@ export class VideoInspection implements OnInit, OnDestroy {
   currentFarmName: string | null = null;
   selectedInspectionType = 'RGB';
   selectedFile: File | null = null;
+  srtFile: File | null = null;
+
+  previewUrl: string | null = null;
+  duration = 0;
+  startSeconds: number | null = null;
+  endSeconds: number | null = null;
+  crop: { x: number; y: number; w: number; h: number } | null = null;
+  private dragOrigin: { x: number; y: number } | null = null;
+  @ViewChild('previewVideo') previewVideo?: ElementRef<HTMLVideoElement>;
 
   batches: VideoInspectionBatch[] = [];
   isLoading = false;
@@ -105,10 +114,94 @@ export class VideoInspection implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
+  onSrtSelected(event: any): void {
+    this.srtFile = event.target.files[0] ?? null;
+  }
+
   onFileSelected(event: any): void {
     const file: File = event.target.files[0];
     if (file) {
       this.selectedFile = file;
+      if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+      this.previewUrl = URL.createObjectURL(file);
+      this.duration = 0;
+      this.clearTrim();
+      this.crop = null;
+    }
+  }
+
+  onMetadata(): void {
+    this.duration = this.previewVideo?.nativeElement.duration || 0;
+    this.cdr.detectChanges();
+  }
+
+  setStart(): void {
+    const t = this.previewVideo?.nativeElement.currentTime ?? 0;
+    this.startSeconds = Math.max(0, t);
+    if (this.endSeconds !== null && this.endSeconds <= this.startSeconds) this.endSeconds = null;
+  }
+
+  setEnd(): void {
+    const t = this.previewVideo?.nativeElement.currentTime ?? 0;
+    if (t > 0 && (this.startSeconds === null || t > this.startSeconds)) {
+      this.endSeconds = t;
+    } else {
+      this.message = 'End time must be after the start time.';
+      this.isError = true;
+    }
+  }
+
+  clearTrim(): void {
+    this.startSeconds = null;
+    this.endSeconds = null;
+  }
+
+  clearCrop(): void {
+    this.crop = null;
+  }
+
+  formatTime(seconds: number | null): string {
+    if (seconds === null) return '-';
+    const m = Math.floor(seconds / 60);
+    const s = (seconds % 60).toFixed(1);
+    return `${m}:${s.padStart(4, '0')}`;
+  }
+
+  private fractionAt(event: PointerEvent): { x: number; y: number } | null {
+    const video = this.previewVideo?.nativeElement;
+    if (!video) return null;
+    const rect = video.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+    };
+  }
+
+  cropDown(event: PointerEvent): void {
+    const p = this.fractionAt(event);
+    if (!p) return;
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.dragOrigin = p;
+    this.crop = { x: p.x, y: p.y, w: 0, h: 0 };
+  }
+
+  cropMove(event: PointerEvent): void {
+    if (!this.dragOrigin) return;
+    const p = this.fractionAt(event);
+    if (!p) return;
+    this.crop = {
+      x: Math.min(this.dragOrigin.x, p.x),
+      y: Math.min(this.dragOrigin.y, p.y),
+      w: Math.abs(p.x - this.dragOrigin.x),
+      h: Math.abs(p.y - this.dragOrigin.y)
+    };
+  }
+
+  cropUp(): void {
+    this.dragOrigin = null;
+    if (this.crop && (this.crop.w < 0.05 || this.crop.h < 0.05)) {
+      this.crop = null;
     }
   }
 
@@ -125,13 +218,22 @@ export class VideoInspection implements OnInit, OnDestroy {
     }
 
     this.isUploading = true;
-    this.inspectionService.uploadVideo(this.selectedFile, this.currentFarmId, this.selectedInspectionType).subscribe({
+    this.inspectionService.uploadVideo(this.selectedFile, this.currentFarmId, this.selectedInspectionType, {
+      startSeconds: this.startSeconds,
+      endSeconds: this.endSeconds,
+      crop: this.crop
+    }, this.srtFile).subscribe({
       next: (batch) => {
         this.ngZone.run(() => {
           this.message = 'Video incarcat. Extragerea cadrelor si analiza ruleaza in fundal.';
           this.isError = false;
           this.isUploading = false;
           this.selectedFile = null;
+          this.srtFile = null;
+          if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+          this.previewUrl = null;
+          this.clearTrim();
+          this.crop = null;
           this.batches = [batch, ...this.batches];
           this.cdr.detectChanges();
         });

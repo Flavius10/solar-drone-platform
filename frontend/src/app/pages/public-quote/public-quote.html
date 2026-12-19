@@ -1,0 +1,32 @@
+<div class="public-quote">
+  <div class="card">
+    <div class="card-block">
+      <div class="card-title">{{ 'publicQuote.title' | translate }}</div>
+
+      <p *ngIf="loading">{{ 'common.loading' | translate }}</p>
+      <p class="err" *ngIf="invalid">{{ 'publicQuote.invalid' | translate }}</p>
+
+      <ng-container *ngIf="info && !invalid">
+        <p>{{ 'publicQuote.hello' | translate }} <strong>{{ info.companyName }}</strong>.</p>
+        <table class="info-table">
+          <tr><td>{{ 'publicQuote.farm' | translate }}</td><td>{{ info.farmName }}<span *ngIf="info.location"> ({{ info.location }})</span></td></tr>
+          <tr><td>{{ 'publicQuote.panel' | translate }}</td><td>{{ info.panel }}<span *ngIf="info.wattage"> - {{ info.wattage }} W</span></td></tr>
+          <tr><td>{{ 'publicQuote.defect' | translate }}</td><td>{{ info.defectType }}</td></tr>
+          <tr *ngIf="info.description"><td>{{ 'publicQuote.details' | translate }}</td><td>{{ info.description }}</td></tr>
+        </table>
+
+        <div class="ok" *ngIf="submitted">{{ 'publicQuote.thanks' | translate }}</div>
+
+        <form *ngIf="!submitted" (ngSubmit)="submit()">
+          <p class="hint" *ngIf="info.status === 'RECEIVED'">{{ 'publicQuote.alreadySent' | translate }}</p>
+          <label>{{ 'publicQuote.amount' | translate }} ({{ info.currency }})</label>
+          <input class="clr-input" type="number" min="0" step="0.01" name="amount" [(ngModel)]="amount" required>
+          <label>{{ 'publicQuote.notes' | translate }}</label>
+          <textarea class="clr-textarea" rows="4" name="notes" [(ngModel)]="notes"></textarea>
+          <p class="err" *ngIf="errorMessage">{{ errorMessage }}</p>
+          <button class="btn btn-primary" type="submit" [disabled]="submitting">{{ 'publicQuote.submit' | translate }}</button>
+        </form>
+      </ng-container>
+    </div>
+  </div>
+</div>

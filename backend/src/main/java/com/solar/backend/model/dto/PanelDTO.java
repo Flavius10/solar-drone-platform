@@ -18,4 +18,8 @@ public class PanelDTO {
     private String tier;
     private Integer effectiveWattage;
     private String effectiveTier;
+    private java.time.LocalDate installDate;
+    private Integer warrantyYears;
+    private java.time.LocalDate warrantyEndDate;
+    private Boolean underWarranty;
 }

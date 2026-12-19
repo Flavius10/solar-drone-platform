@@ -1,0 +1,45 @@
+.public-quote {
+  max-width: 560px;
+  margin: 2.5rem auto;
+  padding: 0 1rem;
+}
+
+.info-table {
+  width: 100%;
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.85rem;
+
+  td {
+    padding: 0.3rem 0.4rem;
+    vertical-align: top;
+  }
+
+  td:first-child {
+    color: var(--text-secondary);
+    width: 30%;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.err {
+  color: var(--status-red);
+  font-size: 0.85rem;
+}
+
+.ok {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #047857;
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}

@@ -1,0 +1,75 @@
+<div class="page-container">
+  <h3>{{ 'quotes.title' | translate }}</h3>
+  <p>{{ 'quotes.subtitle' | translate }}</p>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <div class="alert-items">
+      <div class="alert-item static">
+        <span class="alert-text">{{ errorMessage }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="skeleton-list" *ngIf="isLoading && requests.length === 0"><div class="skeleton skeleton-row" *ngFor="let n of [1,2,3,4,5]"></div></div>
+
+  <div class="empty-state" *ngIf="!isLoading && requests.length === 0 && !errorMessage">
+    <div class="empty-title">{{ 'quotes.empty' | translate }}</div>
+    <a class="btn btn-sm btn-primary" routerLink="/priorities">{{ 'emptyState.openPriorities' | translate }}</a>
+  </div>
+
+  <div class="card quote-card" *ngFor="let r of requests">
+    <div class="card-block">
+      <div class="card-title">
+        #{{ r.id }} - ({{ r.rowNumber }}, {{ r.columnNumber }}){{ r.panelLabel ? ' - ' + r.panelLabel : '' }}
+        <span class="label">{{ r.defectType }}</span>
+      </div>
+      <div class="meta">
+        {{ r.createdAt | date:'medium' }} <span *ngIf="r.createdBy">- {{ r.createdBy }}</span>
+        <span *ngIf="r.estimatedCost != null"> | {{ 'quotes.estimate' | translate }}: {{ r.estimatedCost | cost:r.currency }}</span>
+      </div>
+
+      <div class="stats" *ngIf="r.receivedCount > 0">
+        <div class="stat"><span>{{ 'quotes.median' | translate }}</span><strong>{{ r.medianAmount | cost:r.currency }}</strong></div>
+        <div class="stat"><span>{{ 'quotes.average' | translate }}</span><strong>{{ r.averageAmount | cost:r.currency }}</strong></div>
+        <div class="stat"><span>{{ 'quotes.received' | translate }}</span><strong>{{ r.receivedCount }} / {{ r.offers.length }}</strong></div>
+      </div>
+
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>{{ 'quotes.company' | translate }}</th>
+            <th>{{ 'quotes.amount' | translate }}</th>
+            <th>{{ 'quotes.status' | translate }}</th>
+            <th>{{ 'quotes.notes' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of r.offers">
+            <td>{{ o.companyName }}<div class="meta" *ngIf="o.companyEmail">{{ o.companyEmail }}</div></td>
+            <td>{{ o.amount != null ? (o.amount | cost:r.currency) : '-' }}</td>
+            <td>
+              <span class="label" [ngClass]="o.status === 'RECEIVED' ? 'label-success' : 'label-warning'">
+                {{ 'quotes.status.' + o.status | translate }}
+              </span>
+              <span class="meta" *ngIf="o.source === 'EMAIL' && o.emailSent === false"> {{ 'quotes.emailFailed' | translate }}</span>
+            </td>
+            <td>{{ o.notes || '-' }}</td>
+            <td><button class="btn btn-sm btn-link" (click)="removeOffer(o.id)">{{ 'quotes.remove' | translate }}</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="manual" *ngIf="manual[r.id]">
+        <div class="manual-title">{{ 'quotes.addManual' | translate }}</div>
+        <input class="clr-input" [(ngModel)]="manual[r.id].name" [name]="'mn' + r.id" [placeholder]="'quotes.company' | translate">
+        <input class="clr-input" [(ngModel)]="manual[r.id].email" [name]="'me' + r.id" placeholder="email">
+        <input class="clr-input" type="number" min="0" [(ngModel)]="manual[r.id].amount" [name]="'ma' + r.id" [placeholder]="'quotes.amount' | translate">
+        <input class="clr-input" [(ngModel)]="manual[r.id].notes" [name]="'mt' + r.id" [placeholder]="'quotes.notes' | translate">
+        <button class="btn btn-sm btn-primary" (click)="addManual(r)">{{ 'quotes.add' | translate }}</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="disclaimer">{{ 'quotes.disclaimer' | translate }}</p>
+</div>

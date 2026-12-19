@@ -1,0 +1,88 @@
+profiles:
+  defect:
+    names:
+    - CRACK
+    - HOTSPOT
+    - DIODE_FAILURE
+    - PID_EFFECT
+    - OBSTRUCTION
+    - BIRD_DROPPINGS
+  soiling:
+    names:
+    - SOILING_LIGHT
+    - SOILING_MODERATE
+    - SOILING_HEAVY
+aliases:
+  CRACK:
+  - crack
+  - cracks
+  - cracked
+  - broken glass
+  - broken
+  - damage
+  - damaged
+  - physical damage
+  HOTSPOT:
+  - hotspot
+  - hotspots
+  - hot spot
+  - hot spots
+  - hotspot bypass
+  - hot spot bypass
+  - hot
+  DIODE_FAILURE:
+  - diode
+  - diode failure
+  - diode failures
+  - bypass diode
+  PID_EFFECT:
+  - pid
+  - pid effect
+  OBSTRUCTION:
+  - cover
+  - covered
+  - obscured
+  - shelter
+  - obstruction
+  - shading
+  - shadow
+  BIRD_DROPPINGS:
+  - bird droppings
+  - bird dropping
+  - bird drop
+  - bird poop
+  - droppings
+  SOILING_LIGHT:
+  - light soiling
+  - slightly soiled
+  - light dust
+  - dust
+  SOILING_MODERATE:
+  - mid soiled
+  - moderate soiling
+  - dirty
+  - dirt
+  - soiling
+  SOILING_HEAVY:
+  - soiled
+  - heavy soiling
+  - heavy dust
+background:
+- normal
+- healthy
+- clean
+- good
+- ok
+- non defective
+drop:
+- panel
+- solar panel
+- solar
+- ground
+- water
+- snow
+- old leaf
+- dust partical
+- dusdusty
+- dusty
+- electrical damage

@@ -45,6 +45,28 @@ public class PanelController {
         }
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getPanel(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(panelService.getPanel(id));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Error: " + e.getMessage());
+        }
+    }
+
+    @PatchMapping("/{id}/warranty")
+    public ResponseEntity<?> updateWarranty(@PathVariable Long id, @RequestBody PanelDTO request) {
+        try {
+            return ResponseEntity.ok(panelService.updateWarranty(id, request));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Error: " + e.getMessage());
+        }
+    }
+
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateSpecs(@PathVariable Long id, @RequestBody PanelDTO request) {
         try {

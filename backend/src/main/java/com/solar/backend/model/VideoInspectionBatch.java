@@ -27,6 +27,9 @@ public class VideoInspectionBatch {
     private String inspectionType;
     private String videoFilePath;
 
+    // optional DJI .SRT telemetry file stored next to the video
+    private String srtFilePath;
+
     
     private String status;
 

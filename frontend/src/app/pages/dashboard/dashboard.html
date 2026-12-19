@@ -1,3 +1,4 @@
+<div class="dash-page">
 <h3>{{ 'dashboard.title' | translate }}</h3>
 <p>{{ 'dashboard.subtitle' | translate }}</p>
 
@@ -15,30 +16,52 @@
     <div class="kpi-card kpi-total">
         <div class="kpi-label">{{ 'dashboard.totalInspections' | translate }}</div>
         <div class="kpi-value">{{ stats.totalInspections }}</div>
+        <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" *ngIf="trendTotal.length > 0"><path [attr.d]="linePath(trendTotal, 120, 28, sparkMax(trendTotal))" /></svg>
     </div>
 
     <div class="kpi-card kpi-defects">
         <div class="kpi-label">{{ 'dashboard.defectsFound' | translate }}</div>
         <div class="kpi-value">{{ stats.defectsFound }}</div>
+        <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" *ngIf="trendDefects.length > 0"><path [attr.d]="linePath(trendDefects, 120, 28, sparkMax(trendDefects))" /></svg>
     </div>
 
     <div class="kpi-card kpi-healthy">
         <div class="kpi-label">{{ 'dashboard.healthyPanels' | translate }}</div>
         <div class="kpi-value">{{ stats.healthyPanels }}</div>
+        <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" *ngIf="trendOk.length > 0"><path [attr.d]="linePath(trendOk, 120, 28, sparkMax(trendOk))" /></svg>
     </div>
 
     <div class="kpi-card kpi-cost">
         <div class="kpi-label">{{ 'dashboard.estRepairCost' | translate }}</div>
         <div class="kpi-value">{{ stats.totalEstimatedRepairCost | cost:stats.currency }}</div>
+        <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" *ngIf="trendCost.length > 0"><path [attr.d]="linePath(trendCost, 120, 28, sparkMax(trendCost))" /></svg>
     </div>
 </div>
 
+<app-mobile-home class="mobile-only dash-mobile-home" *ngIf="stats"></app-mobile-home>
+
+<button type="button" class="btn btn-outline mobile-only dash-details-toggle" *ngIf="stats" (click)="showMobileDetails = !showMobileDetails">
+  {{ (showMobileDetails ? 'mobileHome.lessDetails' : 'mobileHome.moreDetails') | translate }}
+</button>
+
 <div *ngIf="!stats && !loadError" style="margin-top: 20px;">
-    <span class="spinner spinner-md">{{ 'common.loading' | translate }}</span>
+    <div class="kpi-row">
+        <div class="kpi-card" *ngFor="let n of [1,2,3,4]">
+            <div class="skeleton" style="height: 12px; width: 60%;"></div>
+            <div class="skeleton" style="height: 24px; width: 40%; margin-top: 10px;"></div>
+        </div>
+    </div>
+    <div class="dash-grid">
+        <div class="card" *ngFor="let n of [1,2,3]"><div class="card-block">
+            <div class="skeleton" style="height: 14px; width: 50%; margin-bottom: 14px;"></div>
+            <div class="skeleton skeleton-row" *ngFor="let m of [1,2,3,4]"></div>
+        </div></div>
+    </div>
 </div>
 
 <div class="dash-grid" *ngIf="stats">
-  <div class="card dash-panel">
+  <app-health-card></app-health-card>
+  <div class="card dash-panel" [class.mobile-collapsed]="!showMobileDetails">
     <div class="card-block">
       <div class="card-title">{{ 'dashboard.healthBreakdown' | translate }}</div>
       <div class="breakdown-row" *ngFor="let b of healthBuckets">
@@ -53,7 +76,7 @@
     </div>
   </div>
 
-  <div class="card dash-panel">
+  <div class="card dash-panel" [class.mobile-collapsed]="!showMobileDetails">
     <div class="card-block">
       <div class="card-title">{{ 'dashboard.weeklyInspections' | translate }}</div>
       <div class="weekly-row" *ngFor="let d of weeklyBuckets">
@@ -67,7 +90,7 @@
     </div>
   </div>
 
-  <div class="card dash-panel">
+  <div class="card dash-panel" [class.mobile-collapsed]="!showMobileDetails">
     <div class="card-block">
       <div class="card-title">{{ 'dashboard.repairCostByDefect' | translate }}</div>
       <div class="breakdown-row" *ngFor="let b of costBuckets">
@@ -82,7 +105,34 @@
   </div>
 </div>
 
-<div class="card" *ngIf="stats">
+<div class="card trend-card" *ngIf="stats" [class.mobile-collapsed]="!showMobileDetails">
+  <div class="card-block">
+    <div class="card-title">{{ 'dashboard.trend30' | translate }}
+      <span class="trend-legend"><i class="dot dot-total"></i>{{ 'dashboard.totalInspections' | translate }} <i class="dot dot-defect"></i>{{ 'dashboard.defectsFound' | translate }}</span>
+    </div>
+    <div class="empty-state" *ngIf="!hasTrendData"><div class="empty-title">{{ 'dashboard.trendEmpty' | translate }}</div></div>
+    <svg class="trend" *ngIf="hasTrendData" [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH">
+      <g *ngFor="let tick of yTicks">
+        <line class="grid" [attr.x1]="padL" [attr.x2]="chartW - padR" [attr.y1]="yAt(tick)" [attr.y2]="yAt(tick)" />
+        <text class="axis" [attr.x]="padL - 8" [attr.y]="yAt(tick) + 3" text-anchor="end">{{ tick | number:'1.0-0' }}</text>
+      </g>
+      <path class="area-total" [attr.d]="smoothArea(trendTotal)" />
+      <path class="line-total" [attr.d]="smoothPath(trendTotal)" />
+      <path class="line-defect" [attr.d]="smoothPath(trendDefects)" />
+      <ng-container *ngFor="let v of trendTotal; let i = index">
+        <circle *ngIf="v > 0" class="pt pt-total" r="3" [attr.cx]="xAt(i, trendTotal.length)" [attr.cy]="yAt(v)"><title>{{ trendDays[i] }}: {{ v }}</title></circle>
+      </ng-container>
+      <ng-container *ngFor="let v of trendDefects; let i = index">
+        <circle *ngIf="v > 0" class="pt pt-defect" r="3" [attr.cx]="xAt(i, trendDefects.length)" [attr.cy]="yAt(v)"><title>{{ trendDays[i] }}: {{ v }}</title></circle>
+      </ng-container>
+      <text class="axis" [attr.x]="padL" [attr.y]="chartH - 6">{{ trendDays[0] }}</text>
+      <text class="axis" [attr.x]="(chartW + padL - padR) / 2" [attr.y]="chartH - 6" text-anchor="middle">{{ trendDays[15] }}</text>
+      <text class="axis" [attr.x]="chartW - padR" [attr.y]="chartH - 6" text-anchor="end">{{ trendDays[29] }}</text>
+    </svg>
+  </div>
+</div>
+
+<div class="card" *ngIf="stats" [class.mobile-collapsed]="!showMobileDetails">
   <div class="card-block">
     <div class="card-title">{{ 'dashboard.recentInspections' | translate }}</div>
     <table class="table" *ngIf="recentInspections.length > 0">
@@ -111,4 +161,5 @@
     </table>
     <div *ngIf="recentInspections.length === 0" class="empty-state">{{ 'dashboard.noInspections' | translate }}</div>
   </div>
+</div>
 </div>

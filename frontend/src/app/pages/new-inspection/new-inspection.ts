@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { InspectionService } from '../../services/inspection.service';
 import { PanelService } from '../../services/panel.service';
@@ -8,6 +9,7 @@ import { Panel } from '../../models/panel.model';
 import { AuthService } from '../../services/auth.service';
 import { FarmContextService } from '../../services/farm-context.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { NativeService } from '../../services/native.service';
 
 @Component({
   selector: 'app-new-inspection',
@@ -25,6 +27,7 @@ export class NewInspection implements OnInit, OnDestroy {
   selectedInspectionType = 'RGB';
 
   private farmSub?: Subscription;
+  private presetPanelId: number | null = null;
 
   get canUseThermal(): boolean {
     const tier = this.authService.getSubscriptionTier();
@@ -37,10 +40,14 @@ export class NewInspection implements OnInit, OnDestroy {
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
     private authService: AuthService,
-    private farmContext: FarmContextService
+    private farmContext: FarmContextService,
+    private route: ActivatedRoute,
+    protected native: NativeService
   ) {}
 
   ngOnInit(): void {
+    const preset = this.route.snapshot.queryParamMap.get('panelId');
+    this.presetPanelId = preset ? Number(preset) : null;
     this.farmSub = this.farmContext.selectedFarmId$.subscribe(farmId => {
       this.selectedPanelId = null;
       this.loadPanels(farmId);
@@ -56,6 +63,10 @@ export class NewInspection implements OnInit, OnDestroy {
       next: (data) => {
         this.ngZone.run(() => {
           this.panels = data.map(p => ({ id: p.panelId, rowNumber: p.rowNumber, columnNumber: p.columnNumber, label: p.label }));
+          if (this.presetPanelId && this.panels.some(p => p.id === this.presetPanelId)) {
+            this.selectedPanelId = this.presetPanelId;
+            this.presetPanelId = null;
+          }
           this.cdr.detectChanges();
         });
       },
@@ -66,6 +77,16 @@ export class NewInspection implements OnInit, OnDestroy {
         });
       }
     });
+  }
+
+  async takePhoto(): Promise<void> {
+    const file = await this.native.takePhoto();
+    if (file) {
+      this.ngZone.run(() => {
+        this.selectedFile = file;
+        this.cdr.detectChanges();
+      });
+    }
   }
 
   onFileSelected(event: any) {

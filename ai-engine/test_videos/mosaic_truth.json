@@ -1,0 +1,16 @@
+{
+  "videos": [
+    {
+      "path": "mosaic_20tiles_seed1.mp4",
+      "model": "defect",
+      "truth": {
+        "CRACK": 5,
+        "HOTSPOT": 18,
+        "BIRD_DROPPINGS": 4,
+        "DIODE_FAILURE": 1,
+        "PID_EFFECT": 2,
+        "OBSTRUCTION": 1
+      }
+    }
+  ]
+}

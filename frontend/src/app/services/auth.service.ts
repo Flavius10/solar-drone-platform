@@ -3,6 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { JwtResponse, LoginRequest, ForgotPasswordRequest, ResetPasswordConfirmRequest, RegisterRequest, UserSummary, UpdateEmailRequest } from '../models/auth.model';
+import { API_BASE } from '../config/api.config';
+import { clearOfflineCache } from '../interceptors/offline-cache.interceptor';
 
 const TIER_KEY = 'auth_tier';
 const TOKEN_KEY = 'auth_token';
@@ -13,7 +15,7 @@ const ROLE_KEY = 'auth_role';
   providedIn: 'root'
 })
 export class AuthService {
-  private baseUrl = 'http://localhost:8080/api/auth';
+  private baseUrl = API_BASE + '/api/auth';
 
   
   
@@ -35,6 +37,8 @@ export class AuthService {
   }
 
   logout(): void {
+    clearOfflineCache();
+    localStorage.removeItem('axela-sync-queue');
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USERNAME_KEY);
     localStorage.removeItem(ROLE_KEY);

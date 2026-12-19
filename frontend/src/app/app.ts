@@ -15,11 +15,15 @@ import { PanelGridStatus } from './models/panel.model';
 import { Subscription } from 'rxjs';
 import { TranslationService, AppLanguage } from './services/translation.service';
 import { TranslatePipe } from './pipes/translate.pipe';
+import { SyncQueueService } from './services/sync-queue.service';
+import { MobileTablesService } from './services/mobile-tables.service';
+import { NativeService } from './services/native.service';
 import { ThemeService } from './services/theme.service';
+import { CommandPalette } from './components/command-palette/command-palette';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, RouterOutlet, ClarityModule, RouterLinkActive, RouterLink, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterOutlet, ClarityModule, RouterLinkActive, RouterLink, TranslatePipe, CommandPalette],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -33,6 +37,24 @@ export class App implements OnInit, OnDestroy {
 
   farms: Farm[] = [];
   selectedFarmId: number | null = null;
+
+  mobileMenuOpen = false;
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen = !this.mobileMenuOpen;
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen = false;
+  }
+
+  /** Close the mobile drawer after picking a destination. */
+  onNavClick(event: Event): void {
+    const target = event.target as HTMLElement | null;
+    if (this.mobileMenuOpen && target?.closest('a[href]:not([href^="javascript"])')) {
+      this.mobileMenuOpen = false;
+    }
+  }
 
   navCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
 
@@ -58,7 +80,10 @@ export class App implements OnInit, OnDestroy {
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
     protected translationService: TranslationService,
-    protected themeService: ThemeService
+    protected themeService: ThemeService,
+    protected native: NativeService,
+    private mobileTables: MobileTablesService,
+    protected syncQueue: SyncQueueService
   ) {}
 
   setLanguage(lang: AppLanguage): void {
@@ -70,6 +95,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.mobileTables.start();
     
     
     this.authService.loggedIn$.subscribe(loggedIn => {
@@ -78,6 +104,7 @@ export class App implements OnInit, OnDestroy {
         this.refreshNotifications();
         this.loadFarms();
         this.liveEvents.connect();
+        void this.native.startPush();
       } else {
         this.notifications = [];
         this.unreadCount = 0;
@@ -231,6 +258,7 @@ export class App implements OnInit, OnDestroy {
   onLogout(): void {
     this.showNotifications = false;
     this.farmContext.clear();
+    this.native.stopPush();
     this.authService.logout();
   }
 

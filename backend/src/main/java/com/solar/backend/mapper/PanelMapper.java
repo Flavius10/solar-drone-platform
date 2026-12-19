@@ -21,6 +21,10 @@ public class PanelMapper {
         dto.setTier(panel.getTier() != null ? panel.getTier().name() : null);
         dto.setEffectiveWattage(panel.getEffectiveWattage());
         dto.setEffectiveTier(panel.getEffectiveTier().name());
+        dto.setInstallDate(panel.getInstallDate());
+        dto.setWarrantyYears(panel.getWarrantyYears());
+        dto.setWarrantyEndDate(panel.getWarrantyEndDate());
+        dto.setUnderWarranty(panel.getWarrantyEndDate() != null ? panel.isUnderWarranty() : null);
         return dto;
     }
 

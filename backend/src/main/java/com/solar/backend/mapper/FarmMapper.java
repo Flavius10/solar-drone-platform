@@ -17,8 +17,14 @@ public class FarmMapper {
         dto.setCriticalConfidenceThreshold(farm.getCriticalConfidenceThreshold());
         dto.setCriticalDefectTypes(farm.getCriticalDefectTypes());
         dto.setWebhookUrl(farm.getWebhookUrl());
+        dto.setWhatsappPhone(farm.getWhatsappPhone());
+        dto.setMonthlyReportEnabled(Boolean.TRUE.equals(farm.getMonthlyReportEnabled()));
+        dto.setReportRecipients(farm.getReportRecipients());
+        dto.setWhatsappConfigured(farm.getWhatsappPhone() != null && farm.getWhatsappApiKey() != null);
         dto.setCurrency(farm.getCurrency() != null ? farm.getCurrency().name() : "USD");
         dto.setLaborRatePerHour(farm.getLaborRatePerHour());
+        dto.setEnergyPricePerKwh(farm.getEnergyPricePerKwh());
+        dto.setPeakSunHours(farm.getPeakSunHours());
         dto.setReportCompanyName(farm.getReportCompanyName());
         dto.setReportAccentColor(farm.getReportAccentColor());
         dto.setHasReportLogo(farm.getReportLogoPath() != null && !farm.getReportLogoPath().isBlank());

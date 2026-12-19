@@ -52,6 +52,40 @@
           </div>
         </div>
       </div>
+
+      <div class="clr-form-control">
+        <label class="clr-control-label">{{ 'videoInspection.srtFile' | translate }}</label>
+        <span class="clr-subtext">{{ 'videoInspection.srtHelp' | translate }}</span>
+        <div class="clr-control-container">
+          <div class="clr-file-wrapper">
+            <input type="file" class="file-input" accept=".srt,.SRT" (change)="onSrtSelected($event)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="clr-form-control" *ngIf="previewUrl">
+        <label class="clr-control-label">{{ 'videoInspection.prepare' | translate }}</label>
+        <span class="clr-subtext">{{ 'videoInspection.prepareHelp' | translate }}</span>
+        <div class="preview-wrap">
+          <video #previewVideo class="preview-video" [src]="previewUrl" controls preload="metadata" (loadedmetadata)="onMetadata()"></video>
+          <div class="crop-layer"
+               (pointerdown)="cropDown($event)" (pointermove)="cropMove($event)" (pointerup)="cropUp()" (pointercancel)="cropUp()">
+            <div class="crop-box" *ngIf="crop" [style.left.%]="crop.x * 100" [style.top.%]="crop.y * 100"
+                 [style.width.%]="crop.w * 100" [style.height.%]="crop.h * 100"></div>
+          </div>
+        </div>
+        <div class="prep-row">
+          <button type="button" class="btn btn-sm btn-outline" (click)="setStart()">{{ 'videoInspection.setStart' | translate }}</button>
+          <button type="button" class="btn btn-sm btn-outline" (click)="setEnd()">{{ 'videoInspection.setEnd' | translate }}</button>
+          <span class="prep-value">{{ formatTime(startSeconds) }} - {{ formatTime(endSeconds) }}<span *ngIf="duration"> / {{ formatTime(duration) }}</span></span>
+          <button type="button" class="btn btn-sm btn-link" *ngIf="startSeconds !== null || endSeconds !== null" (click)="clearTrim()">{{ 'videoInspection.clearTrim' | translate }}</button>
+        </div>
+        <div class="prep-row">
+          <span class="prep-value" *ngIf="crop">{{ 'videoInspection.cropArea' | translate }}: {{ crop.w * 100 | number:'1.0-0' }}% x {{ crop.h * 100 | number:'1.0-0' }}%</span>
+          <span class="prep-value" *ngIf="!crop">{{ 'videoInspection.noCrop' | translate }}</span>
+          <button type="button" class="btn btn-sm btn-link" *ngIf="crop" (click)="clearCrop()">{{ 'videoInspection.clearCrop' | translate }}</button>
+        </div>
+      </div>
     </div>
     <div class="card-footer">
       <button class="btn btn-primary" [disabled]="isUploading || !currentFarmId" (click)="upload()">

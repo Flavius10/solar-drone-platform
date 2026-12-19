@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+ultralytics
+opencv-python-headless
+# optional, only for DEFECT_BACKEND=rfdetr
+# rfdetr

@@ -30,6 +30,9 @@ import java.util.List;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl;
+
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -179,7 +182,7 @@ public class AuthController {
             resetToken.setUsed(false);
             passwordResetTokenRepository.save(resetToken);
 
-            String resetLink = "http://localhost:4200/reset-password?token=" + token;
+            String resetLink = frontendUrl.replaceAll("/+$", "") + "/reset-password?token=" + token;
             emailService.sendPasswordResetEmail(userAccount.getEmail(), userAccount.getUsername(), resetLink);
 
             auditLogService.log(userAccount.getUsername(), "PASSWORD_RESET_REQUESTED", "Password reset email sent.");

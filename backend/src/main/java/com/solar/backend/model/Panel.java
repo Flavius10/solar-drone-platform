@@ -28,6 +28,12 @@ public class Panel {
 
     private String label;
 
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
     
     
     
@@ -40,6 +46,24 @@ public class Panel {
     @Enumerated(EnumType.STRING)
     @Column(name = "panel_tier")
     private PanelTier tier;
+
+    @Column(name = "install_date")
+    private java.time.LocalDate installDate;
+
+    @Column(name = "warranty_years")
+    private Integer warrantyYears;
+
+    @Transient
+    public java.time.LocalDate getWarrantyEndDate() {
+        if (installDate == null || warrantyYears == null) return null;
+        return installDate.plusYears(warrantyYears);
+    }
+
+    @Transient
+    public boolean isUnderWarranty() {
+        java.time.LocalDate end = getWarrantyEndDate();
+        return end != null && !end.isBefore(java.time.LocalDate.now());
+    }
 
     @Transient
     public int getEffectiveWattage() {

@@ -1,0 +1,54 @@
+<div class="card health-card">
+  <div class="card-block">
+    <div class="card-title">{{ 'health.title' | translate }}</div>
+
+    <div *ngIf="!health && !error" class="health-skeleton">
+      <div class="skeleton" style="height: 90px; width: 150px;"></div>
+      <div class="skeleton" style="height: 12px; width: 70%; margin-top: 14px;"></div>
+    </div>
+    <div class="clr-subtext" *ngIf="error">{{ 'health.unavailable' | translate }}</div>
+
+    <ng-container *ngIf="health">
+      <div class="health-main">
+        <div class="gauge">
+          <svg viewBox="0 0 140 84" aria-hidden="true">
+            <path class="gauge-track" d="M10 74 A60 60 0 0 1 130 74" />
+            <path class="gauge-value" d="M10 74 A60 60 0 0 1 130 74"
+                  [attr.stroke]="colorFor(health.score)" [attr.stroke-dasharray]="dash" />
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-score" [style.color]="colorFor(health.score)">{{ health.score | number:'1.0-0' }}</div>
+            <div class="gauge-sub">/ 100</div>
+          </div>
+        </div>
+        <div class="grade-box" [title]="'health.gradeHelp' | translate">
+          <div class="grade-badge" [style.background]="colorFor(health.score)">{{ health.grade }}</div>
+          <div class="grade-label" [style.color]="colorFor(health.score)">{{ 'health.grade.' + health.grade | translate }}</div>
+        </div>
+      </div>
+
+      <div class="health-facts">
+        <span>{{ health.defectivePanels }} / {{ health.totalPanels }} {{ 'health.defective' | translate }}</span>
+        <span>{{ health.coveragePercent | number:'1.0-0' }}% {{ 'health.inspected' | translate }} ({{ health.staleDays }} {{ 'health.days' | translate }})</span>
+        <span *ngIf="health.monthlyLoss > 0">{{ health.monthlyLoss | cost:health.currency }} / {{ 'farmMap.month' | translate }} {{ 'health.lost' | translate }}</span>
+      </div>
+
+      <div class="grade-legend">{{ 'health.gradeHelp' | translate }}</div>
+
+      <div class="parts"><div class="part" *ngFor="let p of health.parts">
+        <div class="part-head">
+          <span>{{ 'health.part.' + p.key | translate }}</span>
+          <span class="part-score">{{ p.score | number:'1.0-0' }}</span>
+        </div>
+        <div class="part-bar"><div class="part-fill" [style.width.%]="p.score" [style.background]="colorFor(p.score)"></div></div>
+      </div></div>
+
+      <div class="rec-title">{{ 'health.next' | translate }}</div>
+      <a class="rec" *ngFor="let r of health.recommendations" [routerLink]="link(r).path" [queryParams]="link(r).query">
+        <span class="rec-dot" [class.ok]="r.key === 'ALL_GOOD'"></span>
+        <span>{{ ('health.rec.' + r.key) | translate }}<ng-container *ngIf="r.count > 0"> ({{ r.count }})</ng-container></span>
+        <span class="rec-arrow">›</span>
+      </a>
+    </ng-container>
+  </div>
+</div>

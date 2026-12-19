@@ -101,6 +101,22 @@ public class FarmService {
         if (request.getWebhookUrl() != null) {
             farm.setWebhookUrl(request.getWebhookUrl().isBlank() ? null : request.getWebhookUrl().trim());
         }
+        if (request.getMonthlyReportEnabled() != null) {
+            farm.setMonthlyReportEnabled(request.getMonthlyReportEnabled());
+        }
+        if (request.getReportRecipients() != null) {
+            farm.setReportRecipients(request.getReportRecipients().isBlank() ? null : request.getReportRecipients().trim());
+        }
+        if (request.getWhatsappPhone() != null) {
+            String phone = request.getWhatsappPhone().replaceAll("[^0-9+]", "");
+            farm.setWhatsappPhone(phone.isBlank() ? null : phone);
+        }
+        if (request.getWhatsappApiKey() != null && !request.getWhatsappApiKey().isBlank()) {
+            farm.setWhatsappApiKey(request.getWhatsappApiKey().trim());
+        }
+        if (request.getWhatsappPhone() != null && request.getWhatsappPhone().isBlank()) {
+            farm.setWhatsappApiKey(null);
+        }
 
         Farm saved = farmRepository.save(farm);
         auditLogService.logCurrentUser("UPDATE_FARM_NOTIFICATION_SETTINGS",
@@ -122,15 +138,33 @@ public class FarmService {
         if (request.getLaborRatePerHour() != null) {
             farm.setLaborRatePerHour(Math.max(0.0, request.getLaborRatePerHour()));
         }
+        if (request.getEnergyPricePerKwh() != null) {
+            farm.setEnergyPricePerKwh(Math.max(0.0, request.getEnergyPricePerKwh()));
+        }
+        if (request.getPeakSunHours() != null) {
+            farm.setPeakSunHours(Math.max(0.5, Math.min(12.0, request.getPeakSunHours())));
+        }
 
         Farm saved = farmRepository.save(farm);
         auditLogService.logCurrentUser("UPDATE_FARM_PRICING_SETTINGS",
                 "Farm '" + saved.getName() + "' -> currency=" + saved.getCurrency()
-                        + ", laborRate=" + saved.getLaborRatePerHour());
+                        + ", laborRate=" + saved.getLaborRatePerHour()
+                        + ", energyPrice=" + saved.getEnergyPricePerKwh()
+                        + ", peakSunHours=" + saved.getPeakSunHours());
         return FarmMapper.toDTO(saved);
     }
 
     
+    public void testWhatsapp(Long farmId) {
+        Farm farm = farmRepository.findById(farmId)
+                .orElseThrow(() -> new IllegalArgumentException("Farm not found with id " + farmId));
+        if (farm.getWhatsappPhone() == null || farm.getWhatsappApiKey() == null) {
+            throw new IllegalArgumentException("WhatsApp phone and API key are not configured for this farm.");
+        }
+        webhookService.sendWhatsapp(farm.getWhatsappPhone(), farm.getWhatsappApiKey(),
+                "Test alert from Axela - WhatsApp is configured correctly for farm '" + farm.getName() + "'.");
+    }
+
     public void testWebhook(Long farmId) {
         Farm farm = farmRepository.findById(farmId)
                 .orElseThrow(() -> new IllegalArgumentException("Farm not found with id " + farmId));

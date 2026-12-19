@@ -3,7 +3,9 @@ package com.solar.backend.service;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -13,8 +15,23 @@ public class WebhookService {
 
     private final RestTemplate restTemplate;
 
-    public WebhookService(RestTemplate restTemplate) {
+    private final RestTemplate externalRestTemplate;
+
+    public WebhookService(RestTemplate restTemplate, @Qualifier("externalRestTemplate") RestTemplate externalRestTemplate) {
         this.restTemplate = restTemplate;
+        this.externalRestTemplate = externalRestTemplate;
+    }
+
+    public void sendWhatsapp(String phone, String apiKey, String text) {
+        if (phone == null || phone.isBlank() || apiKey == null || apiKey.isBlank()) return;
+        java.net.URI uri = UriComponentsBuilder.fromUriString("https://api.callmebot.com/whatsapp.php")
+                .queryParam("phone", phone)
+                .queryParam("text", text)
+                .queryParam("apikey", apiKey)
+                .build()
+                .encode()
+                .toUri();
+        externalRestTemplate.getForEntity(uri, String.class);
     }
 
     

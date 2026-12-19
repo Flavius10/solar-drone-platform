@@ -1,0 +1,67 @@
+<div class="page-container">
+  <h3>{{ 'technicians.title' | translate }}</h3>
+  <p>{{ 'technicians.subtitle' | translate }}</p>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <div class="alert-items">
+      <div class="alert-item static">
+        <span class="alert-text">{{ errorMessage }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card tech-card" *ngIf="isAdmin">
+    <div class="card-block">
+      <div class="card-title">{{ (editingId !== null ? 'technicians.edit' : 'technicians.add') | translate }}</div>
+      <form (ngSubmit)="save()">
+        <input class="clr-input" name="name" [(ngModel)]="form.name" [placeholder]="'technicians.name' | translate" required>
+        <input class="clr-input" name="company" [(ngModel)]="form.company" [placeholder]="'technicians.company' | translate">
+        <input class="clr-input" name="email" [(ngModel)]="form.email" placeholder="email">
+        <input class="clr-input" name="phone" [(ngModel)]="form.phone" [placeholder]="'technicians.phone' | translate">
+        <input class="clr-input" name="area" [(ngModel)]="form.area" [placeholder]="'technicians.area' | translate">
+        <input class="clr-input" name="specialties" [(ngModel)]="form.specialties" [placeholder]="'technicians.specialties' | translate">
+        <select class="clr-select" name="rating" [(ngModel)]="form.rating">
+          <option [ngValue]="null">{{ 'technicians.noRating' | translate }}</option>
+          <option [ngValue]="1">1</option><option [ngValue]="2">2</option><option [ngValue]="3">3</option>
+          <option [ngValue]="4">4</option><option [ngValue]="5">5</option>
+        </select>
+        <input class="clr-input" name="notes" [(ngModel)]="form.notes" [placeholder]="'technicians.notes' | translate">
+        <div class="tech-actions">
+          <button class="btn btn-primary btn-sm" type="submit">{{ 'common.save' | translate }}</button>
+          <button class="btn btn-link btn-sm" type="button" *ngIf="editingId !== null" (click)="reset()">{{ 'common.cancel' | translate }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="skeleton-list" *ngIf="isLoading && items.length === 0"><div class="skeleton skeleton-row" *ngFor="let n of [1,2,3,4,5]"></div></div>
+
+  <div class="empty-state" *ngIf="!isLoading && items.length === 0">
+    <div class="empty-title">{{ 'technicians.empty' | translate }}</div>
+    <div class="empty-sub">{{ 'emptyState.techHint' | translate }}</div>
+  </div>
+
+  <clr-datagrid *ngIf="items.length > 0" [clrDgLoading]="isLoading">
+    <clr-dg-column>{{ 'technicians.name' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'technicians.area' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'technicians.specialties' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'technicians.contact' | translate }}</clr-dg-column>
+    <clr-dg-column>{{ 'technicians.rating' | translate }}</clr-dg-column>
+    <clr-dg-column *ngIf="isAdmin">{{ 'reports.action' | translate }}</clr-dg-column>
+
+    <clr-dg-row *ngFor="let t of items">
+      <clr-dg-cell>{{ t.name }}<div class="sub" *ngIf="t.company">{{ t.company }}</div></clr-dg-cell>
+      <clr-dg-cell>{{ t.area || '-' }}</clr-dg-cell>
+      <clr-dg-cell>{{ t.specialties || '-' }}</clr-dg-cell>
+      <clr-dg-cell>
+        <a *ngIf="t.phone" [href]="'tel:' + t.phone">{{ t.phone }}</a>
+        <a *ngIf="t.email" [href]="'mailto:' + t.email"> {{ t.email }}</a>
+      </clr-dg-cell>
+      <clr-dg-cell>{{ t.rating ? t.rating + ' / 5' : '-' }}</clr-dg-cell>
+      <clr-dg-cell *ngIf="isAdmin">
+        <button class="btn btn-sm btn-link" (click)="edit(t)">{{ 'common.edit' | translate }}</button>
+        <button class="btn btn-sm btn-link" (click)="remove(t)">{{ 'quotes.remove' | translate }}</button>
+      </clr-dg-cell>
+    </clr-dg-row>
+  </clr-datagrid>
+</div>

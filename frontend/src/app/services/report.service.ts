@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ReportService {
-  private baseUrl = 'http://localhost:8080/api/reports';
+  private baseUrl = API_BASE + '/api/reports';
 
   constructor(private http: HttpClient) {}
 

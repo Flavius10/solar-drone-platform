@@ -26,6 +26,44 @@
     </div>
   </div>
 
+  <div class="card info-card" *ngIf="panel">
+    <div class="card-block">
+      <div class="card-title">{{ 'panelHistory.panelDetails' | translate }}</div>
+      <div class="info-grid">
+        <div><span class="info-label">{{ 'dashboard.panel' | translate }}</span><span class="info-value">({{ panel.rowNumber }}, {{ panel.columnNumber }}){{ panel.label ? ' - ' + panel.label : '' }}</span></div>
+        <div><span class="info-label">{{ 'panelHistory.wattage' | translate }}</span><span class="info-value">{{ panel.effectiveWattage }} W</span></div>
+        <div><span class="info-label">{{ 'panelHistory.tier' | translate }}</span><span class="info-value">{{ panel.effectiveTier }}</span></div>
+        <div><span class="info-label">{{ 'panelHistory.installDate' | translate }}</span><span class="info-value">{{ panel.installDate || '-' }}</span></div>
+        <div>
+          <span class="info-label">{{ 'panelHistory.warranty' | translate }}</span>
+          <span class="info-value">
+            <ng-container *ngIf="panel.warrantyEndDate; else noWarranty">
+              {{ panel.warrantyEndDate }}
+              <span class="label" [ngClass]="panel.underWarranty ? 'label-success' : 'label-danger'">{{ (panel.underWarranty ? 'panelHistory.underWarranty' : 'panelHistory.warrantyExpired') | translate }}</span>
+            </ng-container>
+            <ng-template #noWarranty>-</ng-template>
+          </span>
+        </div>
+      </div>
+      <div class="warranty-form" *ngIf="isAdmin">
+        <div class="clr-form-control">
+          <label class="clr-control-label">{{ 'panelHistory.installDate' | translate }}</label>
+          <div class="clr-control-container">
+            <input type="date" class="clr-input" [(ngModel)]="editInstallDate" name="editInstallDate" />
+          </div>
+        </div>
+        <div class="clr-form-control">
+          <label class="clr-control-label">{{ 'panelHistory.warrantyYears' | translate }}</label>
+          <div class="clr-control-container">
+            <input type="number" class="clr-input" [(ngModel)]="editWarrantyYears" name="editWarrantyYears" placeholder="12" />
+          </div>
+        </div>
+        <button class="btn btn-sm btn-primary" [disabled]="savingWarranty" (click)="saveWarranty()">{{ (savingWarranty ? 'common.saving' : 'panelHistory.saveWarranty') | translate }}</button>
+        <span class="warranty-message" [class.error]="warrantyError" *ngIf="warrantyMessage">{{ warrantyMessage }}</span>
+      </div>
+    </div>
+  </div>
+
   <div *ngIf="!isLoading && history.length === 0 && !errorMessage" class="empty-state">
     {{ 'panelHistory.noInspectionsYet' | translate }}
   </div>
@@ -64,5 +102,45 @@
         <text [attr.x]="p.x" y="325" class="axis-tick date-label" text-anchor="middle">{{ p.date }}</text>
       </ng-container>
     </svg>
+  </div>
+  <div class="card compare-card" *ngIf="compareOptions.length >= 2">
+    <div class="card-block">
+      <div class="card-title">{{ 'panelHistory.compare' | translate }}</div>
+      <div class="compare-controls">
+        <div class="clr-form-control">
+          <label class="clr-control-label">{{ 'panelHistory.before' | translate }}</label>
+          <div class="clr-control-container">
+            <select class="clr-select" [(ngModel)]="beforeId" (ngModelChange)="onCompareChange('before')" name="beforeId">
+              <option *ngFor="let h of compareOptions" [ngValue]="h.id">{{ h.inspectionDate }} - {{ h.status }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="clr-form-control">
+          <label class="clr-control-label">{{ 'panelHistory.after' | translate }}</label>
+          <div class="clr-control-container">
+            <select class="clr-select" [(ngModel)]="afterId" (ngModelChange)="onCompareChange('after')" name="afterId">
+              <option *ngFor="let h of compareOptions" [ngValue]="h.id">{{ h.inspectionDate }} - {{ h.status }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="compare-error" *ngIf="compareError">{{ compareError }}</p>
+      <div class="compare-stage" *ngIf="beforeUrl && afterUrl">
+        <img class="compare-img" [src]="afterUrl" alt="after" />
+        <img class="compare-img compare-top" [src]="beforeUrl" alt="before" [style.clip-path]="'inset(0 ' + (100 - sliderPos) + '% 0 0)'" />
+        <div class="compare-handle" [style.left.%]="sliderPos"></div>
+        <span class="compare-tag tag-before">{{ 'panelHistory.before' | translate }}</span>
+        <span class="compare-tag tag-after">{{ 'panelHistory.after' | translate }}</span>
+      </div>
+      <input type="range" min="0" max="100" class="compare-slider" [(ngModel)]="sliderPos" name="sliderPos" *ngIf="beforeUrl && afterUrl" />
+      <div class="compare-captions" *ngIf="beforeUrl && afterUrl">
+        <div>
+          <strong>{{ inspectionById(beforeId)?.inspectionDate }}</strong> - {{ inspectionById(beforeId)?.status }} {{ inspectionById(beforeId)?.defectType !== 'NONE' ? inspectionById(beforeId)?.defectType : '' }}
+        </div>
+        <div>
+          <strong>{{ inspectionById(afterId)?.inspectionDate }}</strong> - {{ inspectionById(afterId)?.status }} {{ inspectionById(afterId)?.defectType !== 'NONE' ? inspectionById(afterId)?.defectType : '' }}
+        </div>
+      </div>
+    </div>
   </div>
 </div>

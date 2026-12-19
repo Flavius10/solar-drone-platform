@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Axela</string>
+    <string name="title_activity_main">Axela</string>
+    <string name="package_name">ro.axela.platform</string>
+    <string name="custom_url_scheme">ro.axela.platform</string>
+</resources>

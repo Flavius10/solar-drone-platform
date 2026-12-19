@@ -1,0 +1,86 @@
+<h3>{{ 'forecast.title' | translate }}</h3>
+<p>{{ 'forecast.subtitle' | translate }}</p>
+
+<div class="alert alert-warning" role="alert" *ngIf="error">
+  <div class="alert-items"><div class="alert-item static"><span class="alert-text">{{ error | translate }}</span></div></div>
+</div>
+
+<div *ngIf="loading" class="kpi-row">
+  <div class="kpi-card" *ngFor="let n of [1,2,3]"><div class="skeleton" style="height: 12px; width: 60%;"></div><div class="skeleton" style="height: 26px; width: 40%; margin-top: 10px;"></div></div>
+</div>
+
+<ng-container *ngIf="forecast">
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">{{ 'forecast.lossNow' | translate }}</div>
+      <div class="kpi-value">{{ forecast.currentMonthlyLoss | cost:forecast.currency }}</div>
+      <div class="kpi-note">{{ 'farmMap.month' | translate }}</div>
+    </div>
+    <div class="kpi-card" [class.bad]="delta > 0.005" [class.good]="delta < -0.005">
+      <div class="kpi-label">{{ 'forecast.lossLater' | translate }}</div>
+      <div class="kpi-value">{{ forecast.projectedMonthlyLoss | cost:forecast.currency }}</div>
+      <div class="kpi-note">
+        <span *ngIf="deltaPercent !== null">{{ delta >= 0 ? '+' : '' }}{{ deltaPercent }}% · </span>{{ 'forecast.inDays' | translate }} {{ forecast.horizonDays }} {{ 'health.days' | translate }}
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">{{ 'forecast.farmTrend' | translate }}</div>
+      <div class="kpi-value trend" [ngClass]="'trend-' + forecast.farmTrend.toLowerCase()">{{ 'forecast.trend.' + forecast.farmTrend | translate }}</div>
+      <div class="kpi-note">{{ forecast.panelsAnalyzed }} {{ 'forecast.panelsAnalyzed' | translate }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-block">
+      <div class="card-title">{{ 'forecast.chartTitle' | translate }}</div>
+      <div class="clr-subtext" *ngIf="forecast.history.length === 0">{{ 'forecast.noHistory' | translate }}</div>
+      <svg *ngIf="forecast.history.length > 0" class="chart" [attr.viewBox]="'0 0 ' + viewW + ' ' + viewH" role="img" [attr.aria-label]="'forecast.chartTitle' | translate">
+        <g *ngFor="let t of ticks">
+          <line [attr.x1]="padL" [attr.x2]="viewW - 8" [attr.y1]="t.y" [attr.y2]="t.y" class="grid" />
+          <text [attr.x]="padL - 6" [attr.y]="t.y + 4" class="tick" text-anchor="end">{{ t.label }}</text>
+        </g>
+        <g *ngFor="let b of bars">
+          <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="4"
+                [attr.class]="b.projected ? 'bar bar-projected' : 'bar'"><title>{{ b.label }}: {{ b.value }}%</title></rect>
+          <text [attr.x]="b.x + b.w / 2" [attr.y]="viewH - 8" class="tick" text-anchor="middle">{{ b.label }}</text>
+          <text [attr.x]="b.x + b.w / 2" [attr.y]="b.y - 5" class="val" text-anchor="middle">{{ b.value }}%</text>
+        </g>
+        <path *ngIf="linePath" [attr.d]="linePath" class="trend-line" />
+      </svg>
+      <div class="legend">
+        <span><i class="sw sw-real"></i>{{ 'forecast.legendReal' | translate }}</span>
+        <span><i class="sw sw-proj"></i>{{ 'forecast.legendProjected' | translate }}</span>
+      </div>
+      <div class="disclaimer">{{ 'forecast.disclaimer' | translate }}</div>
+    </div>
+  </div>
+
+  <div class="trend-counts">
+    <span class="chip chip-bad">{{ forecast.worsening }} {{ 'forecast.trend.WORSENING' | translate }}</span>
+    <span class="chip">{{ forecast.stable }} {{ 'forecast.trend.STABLE' | translate }}</span>
+    <span class="chip chip-good">{{ forecast.improving }} {{ 'forecast.trend.IMPROVING' | translate }}</span>
+    <span class="chip chip-muted">{{ forecast.insufficientData }} {{ 'forecast.trend.INSUFFICIENT_DATA' | translate }}</span>
+  </div>
+
+  <div class="card">
+    <div class="card-block">
+      <div class="card-title">{{ 'forecast.atRisk' | translate }}</div>
+      <div class="clr-subtext" *ngIf="forecast.atRisk.length === 0">{{ 'forecast.noneAtRisk' | translate }}</div>
+      <a class="risk" *ngFor="let r of forecast.atRisk" routerLink="/farm-map" [queryParams]="{ panelId: r.panelId }">
+        <div class="risk-main">
+          <span class="risk-where">({{ r.rowNumber }}, {{ r.columnNumber }})<ng-container *ngIf="r.label"> · {{ r.label }}</ng-container></span>
+          <span class="risk-type" *ngIf="r.lastDefect">{{ r.lastDefect }}</span>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-now" [style.width.%]="severityPercent(r.currentSeverity) * 2.5"></div>
+          <div class="risk-then" [style.width.%]="severityPercent(r.projectedSeverity) * 2.5"></div>
+        </div>
+        <div class="risk-meta">
+          {{ severityPercent(r.currentSeverity) }}% → {{ severityPercent(r.projectedSeverity) }}% {{ 'forecast.production' | translate }}
+          · +{{ r.addedMonthlyLoss | cost:forecast.currency }}/{{ 'farmMap.month' | translate }}
+          · {{ r.inspections }} {{ 'forecast.inspections' | translate }}
+        </div>
+      </a>
+    </div>
+  </div>
+</ng-container>
