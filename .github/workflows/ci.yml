@@ -43,6 +43,10 @@ jobs:
           FFMPEG_PATH: ffmpeg
           JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
           JWT_EXPIRATION_MS: '3600000'
+      - name: Why the Spring context failed (only on failure)
+        if: failure()
+        working-directory: backend
+        run: grep -h "Caused by" target/surefire-reports/*.txt | sort -u | cut -c1-400 | tail -15
 
   frontend:
     runs-on: ubuntu-latest
