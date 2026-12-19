@@ -16,7 +16,7 @@ jobs:
           cache: maven
       - name: Backend tests
         working-directory: backend
-        run: ./mvnw -B test
+        run: chmod +x mvnw && ./mvnw -B test
         env:
           # tests mock everything, but the context needs these when a test boots Spring
           JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
