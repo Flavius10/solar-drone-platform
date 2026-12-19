@@ -7,6 +7,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # the Spring context test (BackendApplicationTests) boots the whole app, which needs a MySQL database
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-password
+          MYSQL_DATABASE: solardrone_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,7 +32,15 @@ jobs:
         working-directory: backend
         run: chmod +x mvnw && ./mvnw -B test
         env:
-          # tests mock everything, but the context needs these when a test boots Spring
+          SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/solardrone_db?serverTimezone=UTC
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: ci-password
+          SPRING_JPA_HIBERNATE_DDL_AUTO: update
+          FILE_UPLOAD_DIR: /tmp/uploads/images
+          FILE_VIDEO_UPLOAD_DIR: /tmp/uploads/videos
+          FILE_LOGO_UPLOAD_DIR: /tmp/uploads/logos
+          VIDEO_SCENE_CHANGE_THRESHOLD: '0.3'
+          FFMPEG_PATH: ffmpeg
           JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
           JWT_EXPIRATION_MS: '3600000'
 

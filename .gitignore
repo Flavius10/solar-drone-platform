@@ -4,7 +4,7 @@
 *.engine
 *.weights
 
-models/
+/models/
 ai-engine/models/
 ai-engine/datasets/
 ai-engine/src/**/Solar-Panel-Detection-*/
